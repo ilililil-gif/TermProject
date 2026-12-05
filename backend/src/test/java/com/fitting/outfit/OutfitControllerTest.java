@@ -20,6 +20,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import com.fitting.support.DatabaseCleaner;
 import com.fitting.user.JwtService;
 import com.fitting.user.Role;
 import com.fitting.user.User;
@@ -38,6 +39,8 @@ class OutfitControllerTest {
 	OutfitRepository outfits;
 	@Autowired
 	JwtService jwt;
+	@Autowired
+	DatabaseCleaner cleaner;
 
 	String ownerToken;
 	String otherToken;
@@ -45,8 +48,7 @@ class OutfitControllerTest {
 
 	@BeforeEach
 	void setUp() {
-		outfits.deleteAll();
-		users.deleteAll();
+		cleaner.clear();
 		ownerToken = jwt.issue(users.save(new User("owner", "hash", Role.USER)));
 		otherToken = jwt.issue(users.save(new User("other", "hash", Role.USER)));
 		adminToken = jwt.issue(users.save(new User("admin", "hash", Role.ADMIN)));
@@ -223,5 +225,52 @@ class OutfitControllerTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$", hasSize(1)))
 				.andExpect(jsonPath("$[0].title").value("공개 코디"));
+	}
+
+	@Test
+	void like_twice_returns409_andCountStays1() throws Exception {
+		long id = createPublished(ownerToken, "공개 코디");
+
+		send(post("/api/outfits/" + id + "/like"), otherToken, null)
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.likeCount").value(1))
+				.andExpect(jsonPath("$.likedByMe").value(true));
+		send(post("/api/outfits/" + id + "/like"), otherToken, null)
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("DUPLICATE"));
+
+		send(get("/api/outfits/" + id), otherToken, null)
+				.andExpect(jsonPath("$.likeCount").value(1))
+				.andExpect(jsonPath("$.likedByMe").value(true));
+		send(get("/api/outfits/" + id), ownerToken, null)
+				.andExpect(jsonPath("$.likeCount").value(1))
+				.andExpect(jsonPath("$.likedByMe").value(false));
+	}
+
+	@Test
+	void like_ownOutfit_returns403() throws Exception {
+		long id = createPublished(ownerToken, "공개 코디");
+
+		send(post("/api/outfits/" + id + "/like"), ownerToken, null).andExpect(status().isForbidden());
+	}
+
+	@Test
+	void copy_returns201_asDraftOwnedByCaller() throws Exception {
+		long id = createPublished(ownerToken, "공개 코디");
+
+		send(post("/api/outfits/" + id + "/copy"), otherToken, null)
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.status").value("DRAFT"))
+				.andExpect(jsonPath("$.ownerName").value("other"))
+				.andExpect(jsonPath("$.title").value("(복사) 공개 코디"))
+				.andExpect(jsonPath("$.items", hasSize(2)));
+		assertThat(outfits.count()).isEqualTo(2);
+	}
+
+	@Test
+	void copy_ofOthersDraft_returns404() throws Exception {
+		long id = createDraft(ownerToken, "작성중");
+
+		send(post("/api/outfits/" + id + "/copy"), otherToken, null).andExpect(status().isNotFound());
 	}
 }

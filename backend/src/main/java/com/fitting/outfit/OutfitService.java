@@ -5,12 +5,15 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fitting.common.DuplicateException;
 import com.fitting.common.ForbiddenException;
+import com.fitting.common.InvalidStateException;
 import com.fitting.common.NotFoundException;
 import com.fitting.common.ValidationException;
 import com.fitting.user.Role;
@@ -27,6 +30,7 @@ import com.fitting.user.User;
 @Transactional
 public class OutfitService {
 
+	static final String COPY_PREFIX = "(복사) ";
 	static final int PAGE_SIZE = 20;
 	static final int MAX_TITLE = 50;
 	static final int MAX_ITEM_TITLE = 200;
@@ -35,9 +39,13 @@ public class OutfitService {
 	static final double MAX_SCALE = 2.0;
 
 	private final OutfitRepository outfits;
+	private final OutfitItemRepository itemRepository;
+	private final OutfitLikeRepository likes;
 
-	public OutfitService(OutfitRepository outfits) {
+	public OutfitService(OutfitRepository outfits, OutfitItemRepository itemRepository, OutfitLikeRepository likes) {
 		this.outfits = outfits;
+		this.itemRepository = itemRepository;
+		this.likes = likes;
 	}
 
 	public Outfit create(User actor, OutfitRequest request) {
@@ -78,6 +86,64 @@ public class OutfitService {
 		}
 		outfit.hide();
 		return outfit;
+	}
+
+	/** Returns the like count after this like. A second like by the same user is a DuplicateException. */
+	public long like(User actor, Long id) {
+		Outfit outfit = getVisible(actor, id);
+		if (isOwner(actor, outfit)) {
+			throw new ForbiddenException("본인 코디에는 좋아요를 누를 수 없습니다.");
+		}
+		if (outfit.getStatus() != OutfitStatus.PUBLISHED) {
+			throw new InvalidStateException("공개된 코디에만 좋아요를 누를 수 있습니다.");
+		}
+		if (likes.existsByOutfitIdAndUserId(id, actor.getId())) {
+			throw new DuplicateException("이미 좋아요를 눌렀습니다.");
+		}
+		try {
+			likes.saveAndFlush(new OutfitLike(outfit, actor));
+		} catch (DataIntegrityViolationException e) {
+			// Two identical requests raced past the check above; the unique constraint stopped the second one.
+			throw new DuplicateException("이미 좋아요를 눌렀습니다.");
+		}
+		return likes.countByOutfitId(id);
+	}
+
+	/**
+	 * Copies a published outfit and its items into a new DRAFT of the actor. The outfit row and the item rows
+	 * are written separately, so this must be one transaction: if saving the items fails, the new outfit
+	 * must not stay behind without them.
+	 */
+	public Outfit copy(User actor, Long id) {
+		Outfit original = getVisible(actor, id);
+		if (original.getStatus() != OutfitStatus.PUBLISHED) {
+			throw new InvalidStateException("공개된 코디만 가져올 수 있습니다.");
+		}
+		String title = COPY_PREFIX + original.getTitle();
+		if (title.length() > MAX_TITLE) {
+			title = title.substring(0, MAX_TITLE);
+		}
+		Outfit copy = outfits.saveAndFlush(new Outfit(actor, title));
+		List<OutfitItem> items = new ArrayList<>();
+		for (OutfitItem source : original.getItems()) {
+			OutfitItem item = new OutfitItem(source.getCategory(), source.getTitle(), source.getImageUrl(),
+					source.getLinkUrl(), source.getPrice(), source.getX(), source.getY(), source.getScale());
+			item.attachTo(copy);
+			items.add(item);
+		}
+		itemRepository.saveAll(items);
+		copy.replaceItems(items);
+		return copy;
+	}
+
+	@Transactional(readOnly = true)
+	public long likeCount(Long outfitId) {
+		return likes.countByOutfitId(outfitId);
+	}
+
+	@Transactional(readOnly = true)
+	public boolean isLikedBy(Long outfitId, Long userId) {
+		return likes.existsByOutfitIdAndUserId(outfitId, userId);
 	}
 
 	@Transactional(readOnly = true)

@@ -30,6 +30,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import com.fitting.support.DatabaseCleaner;
 import com.jayway.jsonpath.JsonPath;
 
 @SpringBootTest
@@ -44,10 +45,12 @@ class AuthControllerTest {
 	PasswordEncoder encoder;
 	@Autowired
 	JwtEncoder jwtEncoder;
+	@Autowired
+	DatabaseCleaner cleaner;
 
 	@BeforeEach
 	void clean() {
-		users.deleteAll();
+		cleaner.clear();
 	}
 
 	private static String body(String username, String password) {

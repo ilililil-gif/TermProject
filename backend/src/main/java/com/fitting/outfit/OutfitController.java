@@ -33,29 +33,32 @@ public class OutfitController {
 	@GetMapping("/mine")
 	public List<OutfitResponse> mine() {
 		User actor = currentUser.require();
-		return service.listMine(actor).stream().map(this::toResponse).toList();
+		return service.listMine(actor).stream().map(o -> toResponse(o, actor)).toList();
 	}
 
 	@GetMapping("/public")
 	public List<OutfitResponse> publicFeed(@RequestParam(defaultValue = "0") int page) {
-		currentUser.require();
-		return service.listPublic(page).stream().map(this::toResponse).toList();
+		User actor = currentUser.require();
+		return service.listPublic(page).stream().map(o -> toResponse(o, actor)).toList();
 	}
 
 	@GetMapping("/{id}")
 	public OutfitResponse get(@PathVariable Long id) {
-		return toResponse(service.getVisible(currentUser.require(), id));
+		User actor = currentUser.require();
+		return toResponse(service.getVisible(actor, id), actor);
 	}
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	public OutfitResponse create(@RequestBody OutfitRequest request) {
-		return toResponse(service.create(currentUser.require(), request));
+		User actor = currentUser.require();
+		return toResponse(service.create(actor, request), actor);
 	}
 
 	@PutMapping("/{id}")
 	public OutfitResponse update(@PathVariable Long id, @RequestBody OutfitRequest request) {
-		return toResponse(service.update(currentUser.require(), id, request));
+		User actor = currentUser.require();
+		return toResponse(service.update(actor, id, request), actor);
 	}
 
 	@DeleteMapping("/{id}")
@@ -66,16 +69,34 @@ public class OutfitController {
 
 	@PostMapping("/{id}/publish")
 	public OutfitResponse publish(@PathVariable Long id) {
-		return toResponse(service.publish(currentUser.require(), id));
+		User actor = currentUser.require();
+		return toResponse(service.publish(actor, id), actor);
 	}
 
 	@PostMapping("/{id}/hide")
 	public OutfitResponse hide(@PathVariable Long id) {
-		return toResponse(service.hide(currentUser.require(), id));
+		User actor = currentUser.require();
+		return toResponse(service.hide(actor, id), actor);
 	}
 
-	// Task 5 replaces the zero like count with the real one.
-	private OutfitResponse toResponse(Outfit outfit) {
-		return OutfitResponse.from(outfit, 0, false);
+	@PostMapping("/{id}/like")
+	@ResponseStatus(HttpStatus.CREATED)
+	public OutfitResponse like(@PathVariable Long id) {
+		User actor = currentUser.require();
+		service.like(actor, id);
+		return toResponse(service.getVisible(actor, id), actor);
+	}
+
+	@PostMapping("/{id}/copy")
+	@ResponseStatus(HttpStatus.CREATED)
+	public OutfitResponse copy(@PathVariable Long id) {
+		User actor = currentUser.require();
+		return toResponse(service.copy(actor, id), actor);
+	}
+
+	// One count query and one exists query per outfit: fine for pages of 20.
+	private OutfitResponse toResponse(Outfit outfit, User viewer) {
+		return OutfitResponse.from(outfit, service.likeCount(outfit.getId()),
+				service.isLikedBy(outfit.getId(), viewer.getId()));
 	}
 }
