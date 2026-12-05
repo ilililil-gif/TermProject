@@ -1,0 +1,12 @@
+node_modules/
+build/
+.gradle/
+dist/
+.env
+*.log
+.idea/
+.vscode/
+.superpowers/
+backend/src/main/resources/static/assets/
+backend/src/main/resources/static/index.html
+backend/src/main/resources/static/vite.svg
