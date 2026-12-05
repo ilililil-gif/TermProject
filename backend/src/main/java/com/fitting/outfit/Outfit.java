@@ -1,0 +1,127 @@
+package com.fitting.outfit;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
+import com.fitting.common.InvalidStateException;
+import com.fitting.user.User;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
+
+/** An outfit and its status transitions. Who may act is decided in OutfitService; what the status allows is decided here. */
+@Entity
+@Table(name = "outfits")
+public class Outfit {
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
+
+	@ManyToOne(fetch = FetchType.EAGER, optional = false)
+	@JoinColumn(name = "owner_id")
+	private User owner;
+
+	@Column(nullable = false, length = 50)
+	private String title;
+
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 10)
+	private OutfitStatus status;
+
+	@Column(nullable = false)
+	private Instant createdAt;
+
+	// At most one item per category, so this list has at most 3 entries: loading it eagerly is cheap.
+	@OneToMany(mappedBy = "outfit", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+	@OrderBy("id")
+	private List<OutfitItem> items = new ArrayList<>();
+
+	protected Outfit() {
+	}
+
+	public Outfit(User owner, String title) {
+		this.owner = owner;
+		this.title = title;
+		this.status = OutfitStatus.DRAFT;
+		this.createdAt = Instant.now();
+	}
+
+	public void assertEditable() {
+		if (status != OutfitStatus.DRAFT) {
+			throw new InvalidStateException("작성중인 코디만 수정할 수 있습니다.");
+		}
+	}
+
+	public void assertDeletable() {
+		if (status != OutfitStatus.DRAFT) {
+			throw new InvalidStateException("작성중인 코디만 삭제할 수 있습니다. 공개된 코디는 숨김으로 처리하세요.");
+		}
+	}
+
+	public void publish() {
+		if (status != OutfitStatus.DRAFT) {
+			throw new InvalidStateException("작성중인 코디만 공개할 수 있습니다.");
+		}
+		if (title == null || title.isBlank() || items.isEmpty()) {
+			throw new InvalidStateException("공개하려면 제목과 옷이 1벌 이상 필요합니다.");
+		}
+		status = OutfitStatus.PUBLISHED;
+	}
+
+	public void hide() {
+		if (status != OutfitStatus.PUBLISHED) {
+			throw new InvalidStateException("공개된 코디만 숨길 수 있습니다.");
+		}
+		status = OutfitStatus.HIDDEN;
+	}
+
+	public void rename(String newTitle) {
+		this.title = newTitle;
+	}
+
+	public void replaceItems(List<OutfitItem> newItems) {
+		items.clear();
+		for (OutfitItem item : newItems) {
+			item.attachTo(this);
+			items.add(item);
+		}
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public User getOwner() {
+		return owner;
+	}
+
+	public String getTitle() {
+		return title;
+	}
+
+	public OutfitStatus getStatus() {
+		return status;
+	}
+
+	public Instant getCreatedAt() {
+		return createdAt;
+	}
+
+	public List<OutfitItem> getItems() {
+		return items;
+	}
+}
