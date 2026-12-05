@@ -19,6 +19,10 @@ function respond(routes: Record<string, { status: number; body?: unknown }>) {
 }
 
 const user = { id: 1, username: 'user1', role: 'USER' }
+const lists = {
+  'GET /api/outfits/mine': { status: 200, body: [] },
+  'GET /api/outfits/public': { status: 200, body: [] },
+}
 
 function renderAt(path: string) {
   return render(
@@ -33,7 +37,7 @@ describe('auth pages', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('login_success_storesTokenAndNavigatesToReturnToOrMine', async () => {
-    respond({ 'POST /api/auth/login': { status: 200, body: { token: 'tok', user } } })
+    respond({ ...lists, 'POST /api/auth/login': { status: 200, body: { token: 'tok', user } } })
     renderAt('/login?returnTo=/public')
     await userEvent.type(screen.getByLabelText('아이디'), 'user1')
     await userEvent.type(screen.getByLabelText('비밀번호'), 'password1!')
@@ -43,7 +47,7 @@ describe('auth pages', () => {
   })
 
   it('login_withoutReturnTo_goesToMine', async () => {
-    respond({ 'POST /api/auth/login': { status: 200, body: { token: 'tok', user } } })
+    respond({ ...lists, 'POST /api/auth/login': { status: 200, body: { token: 'tok', user } } })
     renderAt('/login')
     await userEvent.type(screen.getByLabelText('아이디'), 'user1')
     await userEvent.type(screen.getByLabelText('비밀번호'), 'password1!')
@@ -74,6 +78,7 @@ describe('auth pages', () => {
 
   it('signup_success_thenLogsInAndGoesToMine', async () => {
     respond({
+      ...lists,
       'POST /api/auth/signup': { status: 201, body: user },
       'POST /api/auth/login': { status: 200, body: { token: 'tok2', user } },
     })
@@ -87,7 +92,7 @@ describe('auth pages', () => {
 
   it('logout_clearsTokenAndGoesToLogin', async () => {
     localStorage.setItem('token', 'tok')
-    respond({ 'GET /api/auth/me': { status: 200, body: user } })
+    respond({ ...lists, 'GET /api/auth/me': { status: 200, body: user } })
     renderAt('/mine')
     expect(await screen.findByTestId('page-mine')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: '로그아웃' }))
@@ -97,7 +102,7 @@ describe('auth pages', () => {
 
   it('app_onStartWithStoredToken_loadsUserFromMe', async () => {
     localStorage.setItem('token', 'tok')
-    const fn = respond({ 'GET /api/auth/me': { status: 200, body: user } })
+    const fn = respond({ ...lists, 'GET /api/auth/me': { status: 200, body: user } })
     renderAt('/mine')
     expect(await screen.findByText('user1')).toBeInTheDocument()
     expect(fn).toHaveBeenCalledWith('/api/auth/me', expect.anything())

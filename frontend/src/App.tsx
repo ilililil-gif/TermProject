@@ -3,9 +3,11 @@ import { AuthProvider, useAuth } from './AuthContext'
 import RequireAuth from './RequireAuth'
 import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
-
-// Task 10 replaces these placeholders with the real pages.
-const Placeholder = ({ id }: { id: string }) => <div data-testid={`page-${id}`}>{id}</div>
+import MyOutfitsPage from './pages/MyOutfitsPage'
+import PublicFeedPage from './pages/PublicFeedPage'
+import OutfitEditorPage from './pages/OutfitEditorPage'
+import OutfitViewPage from './pages/OutfitViewPage'
+import { draftStore } from './lib/draftStore'
 
 function Layout() {
   const { user, logout } = useAuth()
@@ -15,12 +17,16 @@ function Layout() {
       <header className="app-header">
         <Link to="/mine">코디 피팅</Link>
         <nav>
+          <Link to="/mine">내 코디</Link>
           <Link to="/public">공개 코디</Link>
           <Link to="/editor">새 코디</Link>
         </nav>
         {user ? (
           <span>
-            <span>{user.username}</span> <button onClick={() => void logout()}>로그아웃</button>
+            <span>{user.username}</span> <button onClick={() => {
+                draftStore.clearAll()
+                void logout()
+              }}>로그아웃</button>
           </span>
         ) : (
           <Link to="/login">로그인</Link>
@@ -33,10 +39,10 @@ function Layout() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
-          <Route path="/mine" element={<RequireAuth><Placeholder id="mine" /></RequireAuth>} />
-          <Route path="/public" element={<RequireAuth><Placeholder id="public" /></RequireAuth>} />
-          <Route path="/editor/:id?" element={<RequireAuth><Placeholder id="editor" /></RequireAuth>} />
-          <Route path="/outfits/:id" element={<RequireAuth><Placeholder id="outfit" /></RequireAuth>} />
+          <Route path="/mine" element={<RequireAuth><MyOutfitsPage /></RequireAuth>} />
+          <Route path="/public" element={<RequireAuth><PublicFeedPage /></RequireAuth>} />
+          <Route path="/editor/:id?" element={<RequireAuth><OutfitEditorPage /></RequireAuth>} />
+          <Route path="/outfits/:id" element={<RequireAuth><OutfitViewPage /></RequireAuth>} />
           <Route path="*" element={<Navigate to="/mine" replace />} />
         </Routes>
       </main>

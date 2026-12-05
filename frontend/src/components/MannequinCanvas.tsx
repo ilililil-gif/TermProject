@@ -9,10 +9,10 @@ const Z_INDEX: Record<Category, number> = { BOTTOM: 1, SHOES: 2, TOP: 3 }
 /** Width of an item at scale 1, as a share of the canvas width. */
 const BASE_WIDTH = 50
 
-interface Props {
-  items: PlacedItem[]
+interface Props<T extends PlacedItem> {
+  items: T[]
   editable?: boolean
-  onChange?(items: PlacedItem[]): void
+  onChange?(items: T[]): void
 }
 
 interface Drag {
@@ -21,7 +21,8 @@ interface Drag {
   offsetY: number
 }
 
-export default function MannequinCanvas({ items, editable = false, onChange }: Props) {
+/** Generic so callers can keep extra data (product title, link, ...) on each item while it is moved around. */
+export default function MannequinCanvas<T extends PlacedItem>({ items, editable = false, onChange }: Props<T>) {
   const canvasRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<number | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)

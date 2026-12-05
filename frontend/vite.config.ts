@@ -7,6 +7,8 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': 'http://localhost:8080',
+      // demo clothes are bundled in the backend jar
+      '/demo': 'http://localhost:8080',
     },
   },
   test: {

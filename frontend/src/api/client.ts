@@ -61,3 +61,8 @@ export async function api<T>(path: string, init: ApiInit = {}): Promise<T> {
   const text = await res.text()
   return (text ? JSON.parse(text) : undefined) as T
 }
+
+/** Text to show the user for any thrown value: the server's own message when there is one. */
+export function messageOf(e: unknown): string {
+  return e instanceof ApiError ? e.message : '알 수 없는 오류가 발생했습니다'
+}
