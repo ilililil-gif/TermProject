@@ -17,6 +17,12 @@ export function setUnauthorizedHandler(fn: () => void): void {
   onUnauthorized = fn
 }
 
+/** Authorization header for calls that cannot use api() (for example binary responses). */
+export function authHeaders(): Record<string, string> {
+  const token = localStorage.getItem(TOKEN_KEY)
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
 type ApiInit = RequestInit & { json?: unknown }
 
 /** Same-origin call to our own backend. Server error messages are passed through unchanged. */
