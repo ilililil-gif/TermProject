@@ -47,3 +47,15 @@ export interface CatalogItem {
   preCut: boolean
   source: 'naver' | 'demo'
 }
+
+export interface AiStatus {
+  enabled: boolean
+  dailyLimit: number
+  remainingToday: number
+}
+
+export interface AiPreviewResult {
+  mimeType: string
+  imageBase64: string
+  remainingToday: number
+}

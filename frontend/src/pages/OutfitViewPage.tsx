@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api, messageOf } from '../api/client'
 import type { Outfit } from '../api/types'
 import { useAuth } from '../AuthContext'
+import AiPreviewPanel from '../components/AiPreviewPanel'
 import MannequinCanvas from '../components/MannequinCanvas'
 import { toPlacedAll, type PlacedItemWithMeta } from '../lib/outfitItems'
 
@@ -94,6 +95,7 @@ export default function OutfitViewPage() {
               </button>
             )}
           </div>
+          <AiPreviewPanel outfitId={outfit.id} />
         </>
       )}
     </section>

@@ -50,3 +50,8 @@ label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
 .outfit-list .thumbs { display: inline-flex; gap: 4px; }
 .outfit-list .thumbs img { object-fit: contain; background: #f2f2f5; border-radius: 4px; }
 .status { font-size: 13px; padding: 2px 8px; border-radius: 10px; background: var(--code-bg); }
+
+.ai-preview { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border); }
+.ai-preview h3 { margin: 0 0 8px; font-size: 16px; }
+.ai-preview p { margin: 6px 0; font-size: 14px; }
+.ai-result { width: 100%; max-width: 380px; border-radius: 12px; border: 1px solid var(--border); margin-top: 8px; }

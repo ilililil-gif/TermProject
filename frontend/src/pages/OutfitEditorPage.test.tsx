@@ -73,6 +73,20 @@ describe('OutfitEditorPage', () => {
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/editor/7'))
   })
 
+  it('editor_aiPreview_disabledUntilSaved_thenEnabled', async () => {
+    mockApi({
+      ...base,
+      'GET /api/ai/status': { status: 200, body: { enabled: true, dailyLimit: 5, remainingToday: 5 } },
+      'POST /api/outfits': { status: 201, body: outfit({ id: 7, title: 'x' }) },
+    })
+    renderApp('/editor')
+    expect(await screen.findByText('저장한 뒤에 사용할 수 있습니다')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'AI 합성 미리보기' })).toBeDisabled()
+    await userEvent.type(screen.getByLabelText('제목'), 'x')
+    await userEvent.click(screen.getByRole('button', { name: '저장' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'AI 합성 미리보기' })).toBeEnabled())
+  })
+
   it('editor_pickSameCategoryTwice_replacesItem', async () => {
     mockApi(base)
     renderApp('/editor')

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError, messageOf } from '../api/client'
 import type { CatalogItem, Category, Outfit } from '../api/types'
+import AiPreviewPanel from '../components/AiPreviewPanel'
 import CatalogPanel from '../components/CatalogPanel'
 import MannequinCanvas from '../components/MannequinCanvas'
 import { draftStore } from '../lib/draftStore'
@@ -155,6 +156,7 @@ export default function OutfitEditorPage() {
             </button>
           </div>
         )}
+        <AiPreviewPanel outfitId={outfitId} />
       </div>
       {editable && <CatalogPanel onPick={onPick} />}
     </section>
