@@ -79,9 +79,8 @@ export default function OutfitEditorPage() {
     setItems((prev) => [...prev.filter((i) => i.category !== item.category), placed])
   }
 
-  /** Creates or updates the outfit. The state is kept in sessionStorage until the server accepted it. */
+  /** Creates or updates the outfit. The autosaved draft stays in sessionStorage until the server accepted it. */
   async function persist(): Promise<Outfit> {
-    draftStore.save(key, { title, items })
     const body = { title: title.trim(), items: toRequestItems(items) }
     try {
       const saved = outfitId

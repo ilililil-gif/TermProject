@@ -13,19 +13,15 @@ public record GeminiProperties(String apiKey, String model, String baseUrl, Inte
 	static final String DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com";
 	static final int DEFAULT_DAILY_LIMIT = 5;
 
+	/** Blank or missing settings fall back to the defaults once, so callers just read the accessors. */
+	public GeminiProperties {
+		model = model == null || model.isBlank() ? DEFAULT_MODEL : model;
+		baseUrl = baseUrl == null || baseUrl.isBlank() ? DEFAULT_BASE_URL : baseUrl;
+		dailyLimit = dailyLimit == null || dailyLimit < 0 ? DEFAULT_DAILY_LIMIT : dailyLimit;
+	}
+
 	public boolean isConfigured() {
 		return apiKey != null && !apiKey.isBlank();
 	}
 
-	public String modelOrDefault() {
-		return model == null || model.isBlank() ? DEFAULT_MODEL : model;
-	}
-
-	public String baseUrlOrDefault() {
-		return baseUrl == null || baseUrl.isBlank() ? DEFAULT_BASE_URL : baseUrl;
-	}
-
-	public int dailyLimitOrDefault() {
-		return dailyLimit == null || dailyLimit < 0 ? DEFAULT_DAILY_LIMIT : dailyLimit;
-	}
 }

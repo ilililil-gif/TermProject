@@ -3,6 +3,7 @@ package com.fitting.support;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import com.fitting.ai.AiPreviewRepository;
 import com.fitting.outfit.OutfitLikeRepository;
 import com.fitting.outfit.OutfitRepository;
 import com.fitting.user.UserRepository;
@@ -15,7 +16,7 @@ import com.fitting.user.UserRepository;
 public class DatabaseCleaner {
 
 	@Autowired
-	com.fitting.ai.AiPreviewRepository aiPreviews;
+	AiPreviewRepository aiPreviews;
 	@Autowired
 	OutfitLikeRepository likes;
 	@Autowired

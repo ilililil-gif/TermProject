@@ -23,17 +23,13 @@ public class AiPreview {
 	private Long userId;
 
 	@Column(nullable = false)
-	private Long outfitId;
-
-	@Column(nullable = false)
 	private Instant createdAt;
 
 	protected AiPreview() {
 	}
 
-	public AiPreview(Long userId, Long outfitId, Instant createdAt) {
+	public AiPreview(Long userId, Instant createdAt) {
 		this.userId = userId;
-		this.outfitId = outfitId;
 		this.createdAt = createdAt;
 	}
 }

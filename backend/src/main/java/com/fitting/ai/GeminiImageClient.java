@@ -55,7 +55,7 @@ public class GeminiImageClient {
 
 	public GeminiImageClient(RestClient.Builder builder, GeminiProperties properties) {
 		this.properties = properties;
-		this.client = builder.baseUrl(properties.baseUrlOrDefault()).build();
+		this.client = builder.baseUrl(properties.baseUrl()).build();
 	}
 
 	public GeneratedImage generate(String prompt, List<InputImage> images) {
@@ -72,7 +72,7 @@ public class GeminiImageClient {
 		Response response;
 		try {
 			response = client.post()
-					.uri("/v1/models/{model}:generateContent", properties.modelOrDefault())
+					.uri("/v1/models/{model}:generateContent", properties.model())
 					.header("x-goog-api-key", properties.apiKey())
 					.body(body)
 					.retrieve()

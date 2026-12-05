@@ -1,5 +1,6 @@
 package com.fitting.user;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -57,6 +58,6 @@ public class AuthService {
 
 	/** BCrypt rejects more than 72 bytes (Hangul takes 3 bytes per character), which would otherwise surface as a 500. */
 	private static boolean tooLongForBcrypt(String password) {
-		return password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72;
+		return password.getBytes(StandardCharsets.UTF_8).length > 72;
 	}
 }

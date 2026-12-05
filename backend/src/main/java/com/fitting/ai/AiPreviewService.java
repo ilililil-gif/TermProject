@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Base64;
 import java.util.Comparator;
 import java.util.List;
 
@@ -21,7 +22,6 @@ import com.fitting.outfit.OutfitItem;
 import com.fitting.outfit.OutfitService;
 import com.fitting.user.User;
 
-import java.util.Base64;
 
 /**
  * Makes a realistic picture of an outfit with the Gemini image model. Order of checks: the outfit must be visible to
@@ -56,7 +56,7 @@ public class AiPreviewService {
 	}
 
 	public AiStatusResponse status(User actor) {
-		int limit = properties.dailyLimitOrDefault();
+		int limit = properties.dailyLimit();
 		return new AiStatusResponse(properties.isConfigured(), limit, remaining(actor, limit));
 	}
 
@@ -68,8 +68,9 @@ public class AiPreviewService {
 		if (outfit.getItems().isEmpty()) {
 			throw new InvalidStateException("옷이 없는 코디는 AI 합성을 할 수 없습니다.");
 		}
-		int limit = properties.dailyLimitOrDefault();
-		if (remaining(actor, limit) <= 0) {
+		int limit = properties.dailyLimit();
+		int remainingBefore = remaining(actor, limit);
+		if (remainingBefore <= 0) {
 			throw new QuotaExceededException("오늘의 AI 합성 횟수(" + limit + "회)를 모두 사용했습니다.");
 		}
 
@@ -77,9 +78,9 @@ public class AiPreviewService {
 				.sorted(Comparator.comparing(OutfitItem::getCategory)).map(this::load).toList();
 		GeminiImageClient.GeneratedImage generated = gemini.generate(PROMPT, images);
 
-		previews.save(new AiPreview(actor.getId(), outfitId, Instant.now(clock)));
+		previews.save(new AiPreview(actor.getId(), Instant.now(clock)));
 		return new AiPreviewResponse(generated.mimeType(), Base64.getEncoder().encodeToString(generated.bytes()),
-				remaining(actor, limit));
+				remainingBefore - 1);
 	}
 
 	private int remaining(User actor, int limit) {

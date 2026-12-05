@@ -34,10 +34,8 @@ describe('AiPreviewPanel', () => {
   it('click_showsLoading_thenImage_andUpdatesRemaining', async () => {
     let finish: (v: { status: number; body: unknown }) => void = () => {}
     const pending = new Promise<{ status: number; body: unknown }>((r) => (finish = r))
-    mockApi({
-      'GET /api/ai/status': status(),
-      // route handlers are synchronous, so resolve through a promise-returning fetch wrapper below
-    })
+    mockApi({ 'GET /api/ai/status': status() })
+    // mockApi routes answer synchronously, so the POST is held back by wrapping the stubbed fetch
     const original = globalThis.fetch
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
       init?.method === 'POST'

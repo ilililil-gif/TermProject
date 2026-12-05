@@ -1,7 +1,6 @@
 package com.fitting.ai;
 
 import java.net.http.HttpClient;
-import java.time.Clock;
 import java.time.Duration;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -21,11 +20,5 @@ public class AiConfig {
 				HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
 		factory.setReadTimeout(Duration.ofSeconds(60));
 		return new GeminiImageClient(RestClient.builder().requestFactory(factory), properties);
-	}
-
-	/** "Today" for the daily limit is the server's local day. */
-	@Bean
-	Clock clock() {
-		return Clock.systemDefaultZone();
 	}
 }
