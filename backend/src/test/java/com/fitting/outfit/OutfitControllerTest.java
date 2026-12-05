@@ -1,0 +1,227 @@
+package com.fitting.outfit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.emptyString;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import com.fitting.user.JwtService;
+import com.fitting.user.Role;
+import com.fitting.user.User;
+import com.fitting.user.UserRepository;
+import com.jayway.jsonpath.JsonPath;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class OutfitControllerTest {
+
+	@Autowired
+	MockMvc mvc;
+	@Autowired
+	UserRepository users;
+	@Autowired
+	OutfitRepository outfits;
+	@Autowired
+	JwtService jwt;
+
+	String ownerToken;
+	String otherToken;
+	String adminToken;
+
+	@BeforeEach
+	void setUp() {
+		outfits.deleteAll();
+		users.deleteAll();
+		ownerToken = jwt.issue(users.save(new User("owner", "hash", Role.USER)));
+		otherToken = jwt.issue(users.save(new User("other", "hash", Role.USER)));
+		adminToken = jwt.issue(users.save(new User("admin", "hash", Role.ADMIN)));
+	}
+
+	// ---------- helpers ----------
+
+	static String itemJson(String category, String x, String y, String scale) {
+		return """
+				{"category":"%s","title":"상품","imageUrl":"https://img.example.com/a.png",\
+				"linkUrl":"https://shop.example.com/p/1","price":19900,"x":%s,"y":%s,"scale":%s}"""
+				.formatted(category, x, y, scale);
+	}
+
+	static String outfitJson(String title, String... items) {
+		return "{\"title\":\"%s\",\"items\":[%s]}".formatted(title, String.join(",", items));
+	}
+
+	static String validOutfit(String title) {
+		return outfitJson(title, itemJson("TOP", "0.5", "0.3", "0.5"), itemJson("BOTTOM", "0.5", "0.6", "0.5"));
+	}
+
+	ResultActions send(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request,
+			String token, String json) throws Exception {
+		var builder = request;
+		if (token != null) {
+			builder = builder.header("Authorization", "Bearer " + token);
+		}
+		if (json != null) {
+			builder = builder.contentType(MediaType.APPLICATION_JSON).content(json);
+		}
+		return mvc.perform(builder);
+	}
+
+	long createDraft(String token, String title) throws Exception {
+		String body = send(post("/api/outfits"), token, validOutfit(title)).andExpect(status().isCreated())
+				.andReturn().getResponse().getContentAsString();
+		return ((Number) JsonPath.read(body, "$.id")).longValue();
+	}
+
+	long createPublished(String token, String title) throws Exception {
+		long id = createDraft(token, title);
+		send(post("/api/outfits/" + id + "/publish"), token, null).andExpect(status().isOk());
+		return id;
+	}
+
+	// ---------- tests ----------
+
+	@Test
+	void createThenReload_persistsDraft() throws Exception {
+		send(post("/api/outfits"), ownerToken, validOutfit("여름 코디"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.status").value("DRAFT"))
+				.andExpect(jsonPath("$.ownerName").value("owner"));
+		long id = outfits.findAll().get(0).getId();
+
+		send(get("/api/outfits/" + id), ownerToken, null)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.title").value("여름 코디"))
+				.andExpect(jsonPath("$.status").value("DRAFT"))
+				.andExpect(jsonPath("$.items", hasSize(2)))
+				.andExpect(jsonPath("$.items[0].category").value("TOP"))
+				.andExpect(jsonPath("$.items[0].x").value(0.5))
+				.andExpect(jsonPath("$.likeCount").value(0))
+				.andExpect(jsonPath("$.likedByMe").value(false));
+	}
+
+	@Test
+	void unauthenticated_returns401() throws Exception {
+		send(post("/api/outfits"), null, validOutfit("코디"))
+				.andExpect(status().isUnauthorized())
+				.andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+		assertThat(outfits.count()).isZero();
+	}
+
+	@Test
+	void otherUserUpdate_returns403_andDataUnchanged() throws Exception {
+		long id = createDraft(ownerToken, "원래 제목");
+
+		send(put("/api/outfits/" + id), otherToken, validOutfit("해킹한 제목"))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("FORBIDDEN"));
+
+		assertThat(outfits.findById(id).orElseThrow().getTitle()).isEqualTo("원래 제목");
+	}
+
+	@Test
+	void ownerUpdateDraft_returns200() throws Exception {
+		long id = createDraft(ownerToken, "원래 제목");
+
+		send(put("/api/outfits/" + id), ownerToken, outfitJson("바뀐 제목", itemJson("SHOES", "0.5", "0.9", "0.3")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.title").value("바뀐 제목"))
+				.andExpect(jsonPath("$.items", hasSize(1)));
+	}
+
+	@Test
+	void updatePublished_returns409_withMessage() throws Exception {
+		long id = createPublished(ownerToken, "공개 코디");
+
+		send(put("/api/outfits/" + id), ownerToken, validOutfit("수정 시도"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("INVALID_STATE"))
+				.andExpect(jsonPath("$.message").value(not(emptyString())));
+		assertThat(outfits.findById(id).orElseThrow().getTitle()).isEqualTo("공개 코디");
+	}
+
+	@Test
+	void invalidBody_returns400_andNothingSaved() throws Exception {
+		// coordinates outside the mannequin
+		send(post("/api/outfits"), ownerToken, outfitJson("코디", itemJson("TOP", "1.5", "0.3", "0.5")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION"))
+				.andExpect(jsonPath("$.message").value(not(emptyString())));
+		// not JSON at all
+		send(post("/api/outfits"), ownerToken, "{not json").andExpect(status().isBadRequest());
+		// a number the JSON spec does not allow
+		send(post("/api/outfits"), ownerToken, outfitJson("코디", itemJson("TOP", "NaN", "0.3", "0.5")))
+				.andExpect(status().isBadRequest());
+		// unknown category
+		send(post("/api/outfits"), ownerToken, outfitJson("코디", itemJson("HAT", "0.5", "0.3", "0.5")))
+				.andExpect(status().isBadRequest());
+
+		assertThat(outfits.count()).isZero();
+	}
+
+	@Test
+	void getOthersDraft_returns404() throws Exception {
+		long id = createDraft(ownerToken, "비밀 코디");
+
+		send(get("/api/outfits/" + id), otherToken, null).andExpect(status().isNotFound());
+		send(get("/api/outfits/" + id), adminToken, null).andExpect(status().isOk());
+	}
+
+	@Test
+	void adminCanHideOthersPublished() throws Exception {
+		long id = createPublished(ownerToken, "공개 코디");
+
+		send(post("/api/outfits/" + id + "/hide"), adminToken, null)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("HIDDEN"));
+	}
+
+	@Test
+	void otherUserCannotHide_returns403() throws Exception {
+		long id = createPublished(ownerToken, "공개 코디");
+
+		send(post("/api/outfits/" + id + "/hide"), otherToken, null).andExpect(status().isForbidden());
+		assertThat(outfits.findById(id).orElseThrow().getStatus()).isEqualTo(OutfitStatus.PUBLISHED);
+	}
+
+	@Test
+	void deletePublished_returns409_andDeleteDraftReturns204() throws Exception {
+		long published = createPublished(ownerToken, "공개 코디");
+		long draft = createDraft(ownerToken, "작성중 코디");
+
+		send(delete("/api/outfits/" + published), ownerToken, null).andExpect(status().isConflict());
+		assertThat(outfits.findById(published)).isPresent();
+
+		send(delete("/api/outfits/" + draft), ownerToken, null).andExpect(status().isNoContent());
+		send(get("/api/outfits/" + draft), ownerToken, null).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void lists_mineAndPublic() throws Exception {
+		createPublished(ownerToken, "공개 코디");
+		createDraft(ownerToken, "작성중 코디");
+		createDraft(otherToken, "남의 코디");
+
+		send(get("/api/outfits/mine"), ownerToken, null)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(2)));
+		send(get("/api/outfits/public"), otherToken, null)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(1)))
+				.andExpect(jsonPath("$[0].title").value("공개 코디"));
+	}
+}
