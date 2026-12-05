@@ -13,7 +13,8 @@ const STEP_MS = 1100
 /** 0 = empty, 1..3 = items put on, 4 = a short pause with everything on before the loop restarts. */
 const LAST_STEP = 4
 
-export default function DressUpDemo() {
+/** The looping mannequin on its own; `captions` adds a row of labels that light up as each item goes on. */
+export function DressUpStage({ captions = false }: { captions?: boolean }) {
   const reduceMotion =
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -27,7 +28,7 @@ export default function DressUpDemo() {
   }, [reduceMotion])
 
   return (
-    <div className="demo">
+    <div className="stage">
       <div className="demo-canvas" aria-hidden="true">
         <img src="/mannequin.svg" alt="" draggable={false} className="base" />
         {LAYERS.map((l) => (
@@ -41,6 +42,25 @@ export default function DressUpDemo() {
           />
         ))}
       </div>
+      {captions && (
+        <ul className="stage-steps" aria-hidden="true">
+          {[...LAYERS].sort((a, b) => a.step - b.step).map((l) => (
+            <li key={l.key} className={step >= l.step ? 'on' : undefined}>
+              {CAPTION[l.key]}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+const CAPTION: Record<string, string> = { top: '상의', bottom: '하의', shoes: '신발' }
+
+export default function DressUpDemo() {
+  return (
+    <div className="demo">
+      <DressUpStage />
       <p>
         상의, 하의, 신발을 골라 마네킹에 입혀 보세요.
         <br />

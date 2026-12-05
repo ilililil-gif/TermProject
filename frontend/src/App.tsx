@@ -4,6 +4,7 @@ import RequireAuth from './RequireAuth'
 import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
 import MyOutfitsPage from './pages/MyOutfitsPage'
+import LandingPage from './pages/LandingPage'
 import PublicFeedPage from './pages/PublicFeedPage'
 import OutfitEditorPage from './pages/OutfitEditorPage'
 import OutfitViewPage from './pages/OutfitViewPage'
@@ -17,15 +18,22 @@ const isAuthPage = (pathname: string) => pathname === '/login' || pathname === '
 function CategoryStrip() {
   const location = useLocation()
   const [params] = useSearchParams()
-  const onFeed = location.pathname === '/'
+  const onFeed = location.pathname === '/outfits'
   const active = onFeed ? parseCategory(params.get('category')) : null
+  if (!onFeed) {
+    return (
+      <nav className="category-strip" aria-label="둘러보기">
+        <Link to="/outfits">공개 코디</Link>
+      </nav>
+    )
+  }
   return (
     <nav className="category-strip" aria-label="종류">
-      <Link to="/" aria-current={onFeed && !active ? 'page' : undefined}>
+      <Link to="/outfits" aria-current={onFeed && !active ? 'page' : undefined}>
         전체
       </Link>
       {CATEGORIES.map((c) => (
-        <Link key={c} to={`/?category=${c}`} aria-current={active === c ? 'page' : undefined}>
+        <Link key={c} to={`/outfits?category=${c}`} aria-current={active === c ? 'page' : undefined}>
           {CATEGORY_LABEL[c]}
         </Link>
       ))}
@@ -40,6 +48,8 @@ function Layout() {
   const here = isAuthPage(location.pathname) ? '/' : location.pathname + location.search
   // The page fades in when the section changes; /editor -> /editor/7 stays one section (no remount).
   const section = location.pathname.split('/')[1] ?? ''
+  // The landing page and the feed lay out their own full-width sections; the other pages sit in a padded column.
+  const wide = location.pathname === '/' || location.pathname === '/outfits'
   return (
     <>
       <header className="app-header">
@@ -75,9 +85,10 @@ function Layout() {
         </span>
       </header>
       <main>
-        <div key={section} className={section === '' ? 'page-wide' : 'page'}>
+        <div key={section} className={wide ? 'page-wide' : 'page'}>
           <Routes>
-            <Route path="/" element={<PublicFeedPage />} />
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/outfits" element={<PublicFeedPage />} />
             <Route path="/outfits/:id" element={<OutfitViewPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />

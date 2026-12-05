@@ -38,7 +38,7 @@ describe('auth pages', () => {
 
   it('login_success_storesTokenAndNavigatesToReturnToOrMine', async () => {
     respond({ ...lists, 'POST /api/auth/login': { status: 200, body: { token: 'tok', user } } })
-    renderAt('/login?returnTo=/public')
+    renderAt('/login?returnTo=/outfits')
     await userEvent.type(screen.getByLabelText('아이디'), 'user1')
     await userEvent.type(screen.getByLabelText('비밀번호'), 'password1!')
     await userEvent.click(screen.getByRole('button', { name: '로그인' }))

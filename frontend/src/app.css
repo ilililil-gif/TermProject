@@ -179,3 +179,37 @@ label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; fo
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* ---------- landing ---------- */
+.stage { flex: none; }
+.stage-steps { list-style: none; padding: 0; margin: 14px 0 0; display: flex; justify-content: center; gap: 8px; }
+.stage-steps li { padding: 4px 14px; border-radius: 999px; background: var(--surface); color: var(--mute); font-size: 13px; transition: background 0.4s var(--ease), color 0.4s var(--ease); }
+.stage-steps li.on { background: var(--accent); color: #fff; }
+
+.hero { display: grid; grid-template-columns: 1.1fr 0.9fr; align-items: center; gap: 48px; padding: 64px var(--page-gutter) 72px; background: var(--surface); }
+.hero h1 { font-size: clamp(34px, 5.2vw, 58px); line-height: 1.12; letter-spacing: -0.05em; }
+.hero-copy p { color: var(--mute); font-size: 17px; margin: 20px 0 28px; max-width: 30em; }
+.hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.hero .stage { justify-self: center; }
+.hero .demo-canvas { height: clamp(300px, 52vh, 460px); }
+@media (max-width: 800px) {
+  .hero { grid-template-columns: 1fr; gap: 32px; padding: 40px 14px 48px; }
+}
+
+.band { padding: 72px var(--page-gutter) 0; }
+.band h2 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -0.04em; margin-bottom: 28px; }
+.band-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.band-head a { color: var(--accent); text-decoration: none; font-size: 14px; }
+.band-head a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.steps, .features { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+@media (max-width: 800px) { .steps, .features { grid-template-columns: 1fr; } }
+.steps li, .features li { background: var(--surface); border-radius: 16px; padding: 28px; }
+.steps h3, .features h3 { font-size: 18px; margin: 14px 0 8px; }
+.features h3 { margin-top: 0; }
+.steps p, .features p { color: var(--mute); }
+.step-no { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; }
+.faq details { border-top: 1px solid var(--line); padding: 18px 0; max-width: 760px; }
+.faq details:last-of-type { border-bottom: 1px solid var(--line); }
+.faq summary { cursor: pointer; font-weight: 700; }
+.faq details p { color: var(--mute); margin-top: 10px; }
+.cta { text-align: center; padding-bottom: 88px; }
