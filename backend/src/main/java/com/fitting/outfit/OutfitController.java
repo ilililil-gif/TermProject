@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.fitting.common.CurrentUser;
+import com.fitting.common.ValidationException;
 import com.fitting.user.User;
 
 /** Thin HTTP layer: every rule lives in OutfitService. */
@@ -37,14 +38,18 @@ public class OutfitController {
 	}
 
 	@GetMapping("/public")
-	public List<OutfitResponse> publicFeed(@RequestParam(defaultValue = "0") int page) {
-		User actor = currentUser.require();
-		return service.listPublic(page).stream().map(o -> toResponse(o, actor)).toList();
+	public List<OutfitResponse> publicFeed(@RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "latest") String sort) {
+		if (!sort.equals("latest") && !sort.equals("popular")) {
+			throw new ValidationException("정렬은 latest 또는 popular 만 쓸 수 있습니다.");
+		}
+		User actor = currentUser.findOrNull();
+		return service.listPublic(page, sort.equals("popular")).stream().map(o -> toResponse(o, actor)).toList();
 	}
 
 	@GetMapping("/{id}")
 	public OutfitResponse get(@PathVariable Long id) {
-		User actor = currentUser.require();
+		User actor = currentUser.findOrNull();
 		return toResponse(service.getVisible(actor, id), actor);
 	}
 
@@ -97,6 +102,6 @@ public class OutfitController {
 	// One count query and one exists query per outfit: fine for pages of 20.
 	private OutfitResponse toResponse(Outfit outfit, User viewer) {
 		return OutfitResponse.from(outfit, service.likeCount(outfit.getId()),
-				service.isLikedBy(outfit.getId(), viewer.getId()));
+				viewer != null && service.isLikedBy(outfit.getId(), viewer.getId()));
 	}
 }

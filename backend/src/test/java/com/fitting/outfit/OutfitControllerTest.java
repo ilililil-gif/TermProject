@@ -228,6 +228,58 @@ class OutfitControllerTest {
 	}
 
 	@Test
+	void anonymousVisitor_canBrowsePublishedOnly() throws Exception {
+		long published = createPublished(ownerToken, "공개 코디");
+		long draft = createDraft(ownerToken, "작성중 코디");
+		long hidden = createPublished(ownerToken, "숨길 코디");
+		send(post("/api/outfits/" + hidden + "/hide"), ownerToken, null).andExpect(status().isOk());
+
+		send(get("/api/outfits/public"), null, null)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(1)))
+				.andExpect(jsonPath("$[0].likedByMe").value(false));
+		send(get("/api/outfits/" + published), null, null)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.title").value("공개 코디"));
+		// drafts and hidden outfits look like they do not exist, not like "log in first"
+		send(get("/api/outfits/" + draft), null, null).andExpect(status().isNotFound());
+		send(get("/api/outfits/" + hidden), null, null).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void anonymousVisitor_cannotUseMineOrWrite() throws Exception {
+		long published = createPublished(ownerToken, "공개 코디");
+
+		send(get("/api/outfits/mine"), null, null).andExpect(status().isUnauthorized());
+		send(post("/api/outfits/" + published + "/like"), null, null).andExpect(status().isUnauthorized());
+		send(post("/api/outfits/" + published + "/copy"), null, null).andExpect(status().isUnauthorized());
+		send(post("/api/outfits/" + published + "/hide"), null, null).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void publicFeed_sortPopular_putsMostLikedFirst_andRejectsUnknownSort() throws Exception {
+		createPublished(ownerToken, "조용한 코디");
+		long liked = createPublished(ownerToken, "인기 코디");
+		createPublished(ownerToken, "최신 코디");
+		send(post("/api/outfits/" + liked + "/like"), otherToken, null).andExpect(status().isCreated());
+
+		send(get("/api/outfits/public?sort=popular"), null, null)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].title").value("인기 코디"))
+				.andExpect(jsonPath("$[1].title").value("최신 코디"));
+		send(get("/api/outfits/public?sort=latest"), null, null)
+				.andExpect(jsonPath("$[0].title").value("최신 코디"));
+		send(get("/api/outfits/public?sort=random"), null, null)
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION"));
+	}
+
+	@Test
+	void garbageToken_onPublicEndpoint_returns401() throws Exception {
+		send(get("/api/outfits/public"), "not-a-token", null).andExpect(status().isUnauthorized());
+	}
+
+	@Test
 	void like_twice_returns409_andCountStays1() throws Exception {
 		long id = createPublished(ownerToken, "공개 코디");
 

@@ -143,9 +143,10 @@ public class OutfitService {
 
 	@Transactional(readOnly = true)
 	public boolean isLikedBy(Long outfitId, Long userId) {
-		return likes.existsByOutfitIdAndUserId(outfitId, userId);
+		return userId != null && likes.existsByOutfitIdAndUserId(outfitId, userId);
 	}
 
+	/** {@code actor} is null for an anonymous visitor, who can see published outfits only. */
 	@Transactional(readOnly = true)
 	public Outfit getVisible(User actor, Long id) {
 		Outfit outfit = load(id);
@@ -161,9 +162,13 @@ public class OutfitService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<Outfit> listPublic(int page) {
+	public List<Outfit> listPublic(int page, boolean mostLiked) {
+		int safePage = Math.max(0, page);
+		if (mostLiked) {
+			return outfits.findByStatusMostLiked(OutfitStatus.PUBLISHED, PageRequest.of(safePage, PAGE_SIZE));
+		}
 		return outfits.findByStatus(OutfitStatus.PUBLISHED,
-				PageRequest.of(Math.max(0, page), PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
+				PageRequest.of(safePage, PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
 	}
 
 	// ---------- helpers ----------
@@ -177,8 +182,10 @@ public class OutfitService {
 	}
 
 	static boolean canSee(User actor, Outfit outfit) {
-		return isOwner(actor, outfit) || actor.getRole() == Role.ADMIN
-				|| outfit.getStatus() == OutfitStatus.PUBLISHED;
+		if (outfit.getStatus() == OutfitStatus.PUBLISHED) {
+			return true;
+		}
+		return actor != null && (isOwner(actor, outfit) || actor.getRole() == Role.ADMIN);
 	}
 
 	private static void requireOwner(User actor, Outfit outfit, String message) {

@@ -2,6 +2,7 @@ package com.fitting.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -33,6 +34,10 @@ public class SecurityConfig {
 						.jwt(Customizer.withDefaults()))
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers("/api/health", "/api/auth/signup", "/api/auth/login").permitAll()
+						// Visitors may browse published outfits; the service hides everything else (404).
+						.requestMatchers(HttpMethod.GET, "/api/outfits/public").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/outfits/mine").authenticated()
+						.requestMatchers(HttpMethod.GET, "/api/outfits/{id:\\d+}").permitAll()
 						.requestMatchers("/api/**").authenticated()
 						.anyRequest().permitAll());
 		return http.build();

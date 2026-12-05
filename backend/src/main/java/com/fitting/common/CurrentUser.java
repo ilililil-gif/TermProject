@@ -22,6 +22,15 @@ public class CurrentUser {
 		this.users = users;
 	}
 
+	/** For endpoints open to visitors: the logged-in user, or null for an anonymous visitor. */
+	public User findOrNull() {
+		try {
+			return require();
+		} catch (UnauthorizedException e) {
+			return null;
+		}
+	}
+
 	public User require() {
 		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 		if (!(authentication instanceof JwtAuthenticationToken jwt)) {
