@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      # 마이그레이션 도구 없이 엔티티로 테이블을 만든다(Term Project 범위).
+      ddl-auto: update

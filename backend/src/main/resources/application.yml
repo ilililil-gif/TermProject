@@ -1,3 +1,6 @@
 spring:
   application:
     name: fitting
+
+server:
+  port: ${PORT:8080}
