@@ -9,12 +9,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.transaction.BeforeTransaction;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.fitting.common.ForbiddenException;
 import com.fitting.common.InvalidStateException;
 import com.fitting.common.NotFoundException;
 import com.fitting.common.ValidationException;
+import com.fitting.support.DatabaseCleaner;
 import com.fitting.user.Role;
 import com.fitting.user.User;
 import com.fitting.user.UserRepository;
@@ -29,10 +31,18 @@ class OutfitServiceTest {
 	OutfitRepository outfits;
 	@Autowired
 	UserRepository users;
+	@Autowired
+	DatabaseCleaner cleaner;
 
 	User owner;
 	User other;
 	User admin;
+
+	/** Runs before the test's own transaction starts, so leftovers committed by other test classes are really gone. */
+	@BeforeTransaction
+	void emptyDatabase() {
+		cleaner.clear();
+	}
 
 	@BeforeEach
 	void createUsers() {
