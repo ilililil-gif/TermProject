@@ -306,7 +306,7 @@ class OutfitServiceTest {
 		service.hide(owner, hidden.getId());
 		Outfit last = service.publish(other, service.create(other, request("새 코디", item(Category.SHOES))).getId());
 
-		List<Outfit> result = service.listPublic(0, false);
+		List<Outfit> result = service.listPublic(0, FeedSort.LATEST);
 
 		assertThat(result).extracting(Outfit::getId).containsExactly(last.getId(), first.getId());
 	}
@@ -319,7 +319,7 @@ class OutfitServiceTest {
 		service.like(other, liked.getId());
 		draft(); // a draft never shows up, whatever its likes
 
-		List<Outfit> result = service.listPublic(0, true);
+		List<Outfit> result = service.listPublic(0, FeedSort.POPULAR);
 
 		assertThat(result).extracting(Outfit::getId).containsExactly(liked.getId(), newest.getId(), old.getId());
 	}

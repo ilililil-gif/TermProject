@@ -81,6 +81,7 @@ export default function MannequinCanvas<T extends PlacedItem>({ items, editable 
             src={it.src}
             alt=""
             draggable={false}
+            loading={decorative ? 'lazy' : undefined}
             onPointerDown={(e) => onItemDown(e, i)}
             style={{
               position: 'absolute',
@@ -90,7 +91,7 @@ export default function MannequinCanvas<T extends PlacedItem>({ items, editable 
               transform: 'translate(-50%, -50%)',
               zIndex: Z_INDEX[it.category],
               cursor: editable ? 'grab' : 'default',
-              outline: editable && selected === i ? '2px solid #0071e3' : undefined,
+              outline: editable && selected === i ? '2px solid var(--accent)' : undefined,
             }}
           />
         ))}

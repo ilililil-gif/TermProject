@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError, messageOf } from '../api/client'
-import type { CatalogItem, Category, Outfit } from '../api/types'
+import type { CatalogItem, Outfit } from '../api/types'
 import AiPreviewPanel from '../components/AiPreviewPanel'
 import CatalogPanel from '../components/CatalogPanel'
 import DressUpDemo from '../components/DressUpDemo'
 import MannequinCanvas from '../components/MannequinCanvas'
 import { draftStore } from '../lib/draftStore'
+import { CATEGORY_LABEL } from '../lib/outfitSummary'
 import { toPlacedAll, toRequestItems, type PlacedItemWithMeta } from '../lib/outfitItems'
 import { defaultPlacement } from '../lib/placement'
 
 export type { PlacedItemWithMeta } from '../lib/outfitItems'
 
-const CATEGORY_LABEL: Record<Category, string> = { TOP: '상의', BOTTOM: '하의', SHOES: '신발' }
 
 export default function OutfitEditorPage() {
   const { id } = useParams()

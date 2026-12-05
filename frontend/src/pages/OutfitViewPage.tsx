@@ -6,6 +6,7 @@ import { useAuth } from '../AuthContext'
 import AiPreviewPanel from '../components/AiPreviewPanel'
 import MannequinCanvas from '../components/MannequinCanvas'
 import { toPlacedAll, type PlacedItemWithMeta } from '../lib/outfitItems'
+import { won } from '../lib/outfitSummary'
 import { useLoginGate } from '../lib/useLoginGate'
 
 export default function OutfitViewPage() {
@@ -64,7 +65,7 @@ export default function OutfitViewPage() {
                   ) : (
                     <span>{i.title}</span>
                   )}
-                  {i.price != null && <span className="price">{i.price.toLocaleString()}원</span>}
+                  {i.price != null && <span className="price">{won(i.price)}</span>}
                 </li>
               ))}
             </ul>

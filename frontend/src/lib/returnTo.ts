@@ -7,3 +7,8 @@ export function safeReturnTo(value: string | null): string {
 export function withReturnTo(path: string, returnTo: string | null): string {
   return returnTo ? `${path}?returnTo=${encodeURIComponent(returnTo)}` : path
 }
+
+/** The login page URL that brings the user back to `pathname + search` afterwards. */
+export function loginUrl(pathname: string, search = ''): string {
+  return withReturnTo('/login', pathname + search)
+}

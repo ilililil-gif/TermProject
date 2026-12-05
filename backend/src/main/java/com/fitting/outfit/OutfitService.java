@@ -162,9 +162,9 @@ public class OutfitService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<Outfit> listPublic(int page, boolean mostLiked) {
+	public List<Outfit> listPublic(int page, FeedSort sort) {
 		int safePage = Math.max(0, page);
-		if (mostLiked) {
+		if (sort == FeedSort.POPULAR) {
 			return outfits.findByStatusMostLiked(OutfitStatus.PUBLISHED, PageRequest.of(safePage, PAGE_SIZE));
 		}
 		return outfits.findByStatus(OutfitStatus.PUBLISHED,

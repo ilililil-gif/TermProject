@@ -5,7 +5,7 @@ import type { Outfit } from '../api/types'
 import { useAuth } from '../AuthContext'
 import OutfitThumb from '../components/OutfitThumb'
 import { revealRef } from '../lib/reveal'
-import { isNew, parseCategory, totalPrice } from '../lib/outfitSummary'
+import { isNew, parseCategory, totalPrice, won } from '../lib/outfitSummary'
 import { useLoginGate } from '../lib/useLoginGate'
 
 const PAGE_SIZE = 20
@@ -132,7 +132,7 @@ export default function PublicFeedPage() {
                 <Link to={`/outfits/${o.id}`} className="title">
                   {o.title}
                 </Link>
-                {total !== null && <p className="price">{total.toLocaleString()}원</p>}
+                {total !== null && <p className="price">{won(total)}</p>}
                 <div className="byline">
                   <span>by {o.ownerName}</span> <span>♥ {o.likeCount}</span>
                 </div>

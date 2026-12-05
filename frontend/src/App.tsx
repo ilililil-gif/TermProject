@@ -8,7 +8,8 @@ import PublicFeedPage from './pages/PublicFeedPage'
 import OutfitEditorPage from './pages/OutfitEditorPage'
 import OutfitViewPage from './pages/OutfitViewPage'
 import { draftStore } from './lib/draftStore'
-import { CATEGORY_LABEL, parseCategory } from './lib/outfitSummary'
+import { loginUrl } from './lib/returnTo'
+import { CATEGORIES, CATEGORY_LABEL, parseCategory } from './lib/outfitSummary'
 
 const isAuthPage = (pathname: string) => pathname === '/login' || pathname === '/signup'
 
@@ -23,7 +24,7 @@ function CategoryStrip() {
       <Link to="/" aria-current={onFeed && !active ? 'page' : undefined}>
         전체
       </Link>
-      {(Object.keys(CATEGORY_LABEL) as (keyof typeof CATEGORY_LABEL)[]).map((c) => (
+      {CATEGORIES.map((c) => (
         <Link key={c} to={`/?category=${c}`} aria-current={active === c ? 'page' : undefined}>
           {CATEGORY_LABEL[c]}
         </Link>
@@ -64,7 +65,7 @@ function Layout() {
               </button>
             </>
           ) : (
-            <Link to={`/login?returnTo=${encodeURIComponent(here)}`} className="btn">
+            <Link to={loginUrl(here)} className="btn">
               로그인
             </Link>
           )}

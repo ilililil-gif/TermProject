@@ -40,11 +40,9 @@ public class OutfitController {
 	@GetMapping("/public")
 	public List<OutfitResponse> publicFeed(@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "latest") String sort) {
-		if (!sort.equals("latest") && !sort.equals("popular")) {
-			throw new ValidationException("정렬은 latest 또는 popular 만 쓸 수 있습니다.");
-		}
+		FeedSort order = FeedSort.parse(sort);
 		User actor = currentUser.findOrNull();
-		return service.listPublic(page, sort.equals("popular")).stream().map(o -> toResponse(o, actor)).toList();
+		return service.listPublic(page, order).stream().map(o -> toResponse(o, actor)).toList();
 	}
 
 	@GetMapping("/{id}")

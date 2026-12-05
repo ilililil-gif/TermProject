@@ -20,9 +20,10 @@ function getObserver(): IntersectionObserver | null {
   return observer
 }
 
-export function revealRef(el: HTMLElement | null): void {
-  if (!el) return
+export function revealRef(el: HTMLElement | null): (() => void) | undefined {
+  if (!el) return undefined
   const io = getObserver()
   if (io) io.observe(el)
   else el.classList.add('in')
+  return () => io?.unobserve(el)
 }

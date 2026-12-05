@@ -2,12 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../api/client'
 import type { CatalogItem, Category } from '../api/types'
 import { getCutout } from '../lib/cutout'
+import { CATEGORIES, CATEGORY_LABEL, won } from '../lib/outfitSummary'
 
-const TABS: { category: Category; label: string }[] = [
-  { category: 'TOP', label: '상의' },
-  { category: 'BOTTOM', label: '하의' },
-  { category: 'SHOES', label: '신발' },
-]
 
 interface Props {
   onPick(item: CatalogItem, cutoutUrl: string): void
@@ -56,17 +52,17 @@ export default function CatalogPanel({ onPick }: Props) {
   return (
     <section className="catalog-panel">
       <div role="tablist">
-        {TABS.map((t) => (
+        {CATEGORIES.map((c) => (
           <button
-            key={t.category}
+            key={c}
             role="tab"
-            aria-selected={category === t.category}
+            aria-selected={category === c}
             onClick={() => {
-              setCategory(t.category)
+              setCategory(c)
               setQuery('')
             }}
           >
-            {t.label}
+            {CATEGORY_LABEL[c]}
           </button>
         ))}
       </div>
@@ -84,7 +80,7 @@ export default function CatalogPanel({ onPick }: Props) {
             <button aria-label={`${item.title} 선택`} disabled={cuttingId !== null} onClick={() => void pick(item)}>
               <img src={item.imageUrl} alt="" width={80} height={80} />
               <span>{item.title}</span>
-              {item.price != null && <span>{item.price.toLocaleString()}원</span>}
+              {item.price != null && <span>{won(item.price)}</span>}
             </button>
           </li>
         ))}

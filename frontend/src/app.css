@@ -1,4 +1,4 @@
-/* Layout and component styles (loaded after index.css). Light, spacious, large type, rounded surfaces, one blue accent. */
+/* Layout and component styles (loaded after index.css). Light, spacious, rounded surfaces, one olive accent. */
 
 /* ---------- header ---------- */
 .app-header {
@@ -41,12 +41,9 @@ button:hover:not(:disabled), .btn:hover { background: #e9e4da; }
 button:active:not(:disabled), .btn:active { transform: scale(0.97); }
 button.primary, .btn.primary { background: var(--accent); color: #fff; }
 button.primary:hover:not(:disabled), .btn.primary:hover { background: var(--accent-hover); }
-.btn.large { padding: 12px 26px; font-size: 17px; }
 button:disabled { opacity: 0.4; cursor: default; }
 button.link { padding: 0; background: none; border-radius: 4px; }
 button.link:hover:not(:disabled) { background: none; }
-a.more-link { color: var(--accent); text-decoration: none; font-size: 17px; }
-a.more-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 :focus-visible { outline: 3px solid rgba(63, 74, 44, 0.5); outline-offset: 2px; }
 
@@ -60,7 +57,6 @@ label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; fo
 .empty { color: var(--mute); padding: 64px 0; text-align: center; font-size: 17px; }
 
 .page-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 28px; }
-.page-head h2 .count { font-size: 17px; font-weight: 400; color: var(--mute); margin-left: 6px; }
 
 /* ---------- login / signup ---------- */
 .auth-form { max-width: 360px; margin: 48px auto; background: var(--surface); border-radius: 16px; padding: 36px 32px; }

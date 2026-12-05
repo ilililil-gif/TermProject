@@ -1,9 +1,8 @@
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../AuthContext'
 import AuthForm from './AuthForm'
-import { safeReturnTo, withReturnTo } from './returnTo'
+import { safeReturnTo, withReturnTo } from '../lib/returnTo'
 
-export { safeReturnTo } from './returnTo'
 
 export default function LoginPage() {
   const { login } = useAuth()

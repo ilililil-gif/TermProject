@@ -1,5 +1,7 @@
 package com.fitting.common;
 
+import java.util.Optional;
+
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -24,24 +26,22 @@ public class CurrentUser {
 
 	/** For endpoints open to visitors: the logged-in user, or null for an anonymous visitor. */
 	public User findOrNull() {
-		try {
-			return require();
-		} catch (UnauthorizedException e) {
-			return null;
-		}
+		return find().orElse(null);
 	}
 
 	public User require() {
+		return find().orElseThrow(UnauthorizedException::new);
+	}
+
+	private Optional<User> find() {
 		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 		if (!(authentication instanceof JwtAuthenticationToken jwt)) {
-			throw new UnauthorizedException();
+			return Optional.empty();
 		}
-		long id;
 		try {
-			id = Long.parseLong(jwt.getToken().getSubject());
+			return users.findById(Long.parseLong(jwt.getToken().getSubject()));
 		} catch (NumberFormatException e) {
-			throw new UnauthorizedException();
+			return Optional.empty();
 		}
-		return users.findById(id).orElseThrow(UnauthorizedException::new);
 	}
 }
