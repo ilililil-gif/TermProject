@@ -10,6 +10,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.fitting.catalog.CatalogItemRepository;
 import com.fitting.outfit.Category;
+import com.fitting.outfit.OutfitRepository;
+import com.fitting.outfit.OutfitService;
+import com.fitting.outfit.OutfitStatus;
 import com.fitting.support.DatabaseCleaner;
 import com.fitting.user.Role;
 import com.fitting.user.User;
@@ -25,6 +28,10 @@ class DataSeederTest {
 	@Autowired
 	PasswordEncoder encoder;
 	@Autowired
+	OutfitService outfitService;
+	@Autowired
+	OutfitRepository outfits;
+	@Autowired
 	DatabaseCleaner cleaner;
 
 	@BeforeEach
@@ -34,7 +41,8 @@ class DataSeederTest {
 	}
 
 	DataSeeder seeder(String userPassword, String adminPassword) {
-		return new DataSeeder(new SeedProperties(true, userPassword, adminPassword), users, demoItems, encoder);
+		return new DataSeeder(new SeedProperties(true, userPassword, adminPassword), users, demoItems, encoder, outfitService,
+				outfits);
 	}
 
 	@Test
@@ -48,6 +56,7 @@ class DataSeederTest {
 
 		assertThat(users1).isEqualTo(3);
 		assertThat(items1).isEqualTo(9);
+		assertThat(outfits.count()).isEqualTo(5);
 		assertThat(users.count()).isEqualTo(users1);
 		assertThat(demoItems.count()).isEqualTo(items1);
 	}
@@ -82,5 +91,25 @@ class DataSeederTest {
 			assertThat(demoItems.findByCategoryOrderByIdAsc(category)).hasSize(3)
 					.allSatisfy(item -> assertThat(item.getImageUrl()).startsWith("/demo/"));
 		}
+	}
+
+	@Test
+	void seededOutfits_arePublished_andNotDuplicated() throws Exception {
+		DataSeeder seeder = seeder("user-password-1", "admin-password-1");
+
+		seeder.run();
+		seeder.run();
+
+		assertThat(outfits.findAll()).hasSize(5).allSatisfy(o -> {
+			assertThat(o.getStatus()).isEqualTo(OutfitStatus.PUBLISHED);
+			assertThat(o.getItems()).isNotEmpty();
+		});
+	}
+
+	@Test
+	void seeder_withoutPasswords_createsNoOutfits() throws Exception {
+		seeder("", null).run();
+
+		assertThat(outfits.count()).isZero();
 	}
 }
