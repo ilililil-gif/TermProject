@@ -76,8 +76,8 @@ node scripts/smoke.mjs https://<JCloud 주소> <SEED_USER_PASSWORD> <SEED_ADMIN_
 ## 테스트
 
 ```bash
-cd backend && ./gradlew test          # 104개: 인증, 코디 상태 전이, 권한, 중복, 트랜잭션, 카탈로그, 이미지 중계
-cd frontend && npm test -- --run      # 54개: API 클라이언트, 로그인·가입, 편집·공개·좋아요·가져오기 화면, 배경 제거 대체 동작
+cd backend && ./gradlew test          # 105개: 인증, 코디 상태 전이, 권한, 중복, 트랜잭션, 카탈로그, 이미지 중계
+cd frontend && npm test -- --run      # 56개: API 클라이언트, 로그인·가입, 편집·공개·좋아요·가져오기 화면, 배경 제거 대체 동작
 node scripts/smoke.mjs http://localhost:8080 <user-pw> <admin-pw>   # 실행 중인 서버에 대한 19개 시나리오
 ```
 
