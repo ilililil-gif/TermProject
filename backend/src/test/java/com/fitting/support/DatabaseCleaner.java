@@ -15,6 +15,8 @@ import com.fitting.user.UserRepository;
 public class DatabaseCleaner {
 
 	@Autowired
+	com.fitting.ai.AiPreviewRepository aiPreviews;
+	@Autowired
 	OutfitLikeRepository likes;
 	@Autowired
 	OutfitRepository outfits;
@@ -22,6 +24,7 @@ public class DatabaseCleaner {
 	UserRepository users;
 
 	public void clear() {
+		aiPreviews.deleteAll();
 		likes.deleteAll();
 		outfits.deleteAll();
 		users.deleteAll();
