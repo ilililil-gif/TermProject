@@ -4,3 +4,9 @@ spring:
 
 server:
   port: ${PORT:8080}
+
+app:
+  jwt:
+    # 개발·테스트용 기본값. 운영(prod)에서는 JWT_SECRET 환경변수가 필수다.
+    secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret}
+    expires-minutes: ${JWT_EXPIRES_MINUTES:60}
