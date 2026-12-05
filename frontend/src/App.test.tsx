@@ -10,6 +10,6 @@ describe('App', () => {
         <App />
       </MemoryRouter>,
     )
-    expect(await screen.findByText('코디 피팅')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: '코디 피팅' })).toBeInTheDocument()
   })
 })

@@ -13,6 +13,8 @@ interface Props<T extends PlacedItem> {
   items: T[]
   editable?: boolean
   onChange?(items: T[]): void
+  /** For small previews in lists: the mannequin picture is decoration, not content. */
+  decorative?: boolean
 }
 
 interface Drag {
@@ -22,7 +24,7 @@ interface Drag {
 }
 
 /** Generic so callers can keep extra data (product title, link, ...) on each item while it is moved around. */
-export default function MannequinCanvas<T extends PlacedItem>({ items, editable = false, onChange }: Props<T>) {
+export default function MannequinCanvas<T extends PlacedItem>({ items, editable = false, onChange, decorative = false }: Props<T>) {
   const canvasRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<number | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -68,7 +70,7 @@ export default function MannequinCanvas<T extends PlacedItem>({ items, editable 
       >
         <img
           src="/mannequin.svg"
-          alt="마네킹"
+          alt={decorative ? '' : '마네킹'}
           draggable={false}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
         />
@@ -88,7 +90,7 @@ export default function MannequinCanvas<T extends PlacedItem>({ items, editable 
               transform: 'translate(-50%, -50%)',
               zIndex: Z_INDEX[it.category],
               cursor: editable ? 'grab' : 'default',
-              outline: editable && selected === i ? '2px dashed #4a7bd0' : undefined,
+              outline: editable && selected === i ? '2px solid #0071e3' : undefined,
             }}
           />
         ))}

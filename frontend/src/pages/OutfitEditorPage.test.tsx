@@ -209,7 +209,7 @@ describe('OutfitEditorPage', () => {
     await userEvent.click(screen.getByRole('button', { name: '저장' }))
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/editor/7'))
 
-    await userEvent.click(screen.getByRole('link', { name: '새 코디' }))
+    await userEvent.click(screen.getByRole('link', { name: '코디 만들기' }))
     await waitFor(() => expect(screen.getByLabelText('제목')).toHaveValue(''))
 
     await userEvent.click(screen.getByRole('button', { name: '뒤로' }))

@@ -62,6 +62,20 @@ export async function api<T>(path: string, init: ApiInit = {}): Promise<T> {
   return (text ? JSON.parse(text) : undefined) as T
 }
 
+/**
+ * For pages open to visitors. A stale (expired) token is rejected with 401 even on public endpoints; api() has
+ * already dropped it by then, so the one retry is made as a visitor instead of failing the whole page.
+ */
+export async function apiPublic<T>(path: string): Promise<T> {
+  const hadToken = localStorage.getItem(TOKEN_KEY) !== null
+  try {
+    return await api<T>(path)
+  } catch (e) {
+    if (hadToken && e instanceof ApiError && e.status === 401) return api<T>(path)
+    throw e
+  }
+}
+
 /** Text to show the user for any thrown value: the server's own message when there is one. */
 export function messageOf(e: unknown): string {
   return e instanceof ApiError ? e.message : '알 수 없는 오류가 발생했습니다'

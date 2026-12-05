@@ -4,6 +4,7 @@ import { api, ApiError, messageOf } from '../api/client'
 import type { CatalogItem, Category, Outfit } from '../api/types'
 import AiPreviewPanel from '../components/AiPreviewPanel'
 import CatalogPanel from '../components/CatalogPanel'
+import DressUpDemo from '../components/DressUpDemo'
 import MannequinCanvas from '../components/MannequinCanvas'
 import { draftStore } from '../lib/draftStore'
 import { toPlacedAll, toRequestItems, type PlacedItemWithMeta } from '../lib/outfitItems'
@@ -157,7 +158,12 @@ export default function OutfitEditorPage() {
         )}
         <AiPreviewPanel outfitId={outfitId} />
       </div>
-      {editable && <CatalogPanel onPick={onPick} />}
+      {editable && (
+        <div>
+          {items.length === 0 && <DressUpDemo />}
+          <CatalogPanel onPick={onPick} />
+        </div>
+      )}
     </section>
   )
 }

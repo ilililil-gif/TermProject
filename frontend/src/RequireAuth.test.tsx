@@ -9,11 +9,11 @@ describe('RequireAuth', () => {
 
   it('requireAuth_redirectsToLoginWithReturnTo', async () => {
     render(
-      <MemoryRouter initialEntries={['/outfits/5']}>
+      <MemoryRouter initialEntries={['/mine']}>
         <App />
       </MemoryRouter>,
     )
     expect(await screen.findByRole('button', { name: '로그인' })).toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent('/login?returnTo=%2Foutfits%2F5')
+    expect(screen.getByTestId('location')).toHaveTextContent('/login?returnTo=%2Fmine')
   })
 })

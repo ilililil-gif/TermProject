@@ -9,9 +9,11 @@ interface Props {
   altText: string
   altTo: string
   altLabel: string
+  /** Shown under the title, e.g. why a login is needed. */
+  note?: string
 }
 
-export default function AuthForm({ title, submitLabel, onSubmit, altText, altTo, altLabel }: Props) {
+export default function AuthForm({ title, submitLabel, onSubmit, altText, altTo, altLabel, note }: Props) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -33,6 +35,7 @@ export default function AuthForm({ title, submitLabel, onSubmit, altText, altTo,
   return (
     <form onSubmit={handle} className="auth-form">
       <h2>{title}</h2>
+      {note && <p className="auth-note">{note}</p>}
       <label>
         아이디
         <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
