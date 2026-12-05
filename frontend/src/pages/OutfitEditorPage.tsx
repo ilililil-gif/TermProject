@@ -28,7 +28,10 @@ export default function OutfitEditorPage() {
   const createdHere = useRef<string | null>(null)
 
   useEffect(() => {
-    if (id && createdHere.current === id) return
+    if (id && createdHere.current === id) {
+      createdHere.current = null // consumed: coming back to this id later must load it normally
+      return
+    }
     let cancelled = false
     ;(async () => {
       try {
@@ -51,6 +54,15 @@ export default function OutfitEditorPage() {
       cancelled = true
     }
   }, [id, key])
+
+  // Keep the unsaved state on every change, so a 401 from any request (search, save, ...) that sends the user to
+  // the login page does not lose the work. A successful save clears it.
+  const keyRef = useRef(key)
+  keyRef.current = key
+  useEffect(() => {
+    if (loading || !editable || (title === '' && items.length === 0)) return
+    draftStore.save(keyRef.current, { title, items })
+  }, [title, items, loading, editable])
 
   function onPick(item: CatalogItem, cutoutUrl: string) {
     const placed: PlacedItemWithMeta = {

@@ -121,6 +121,19 @@ class AuthControllerTest {
 		assertThat(users.count()).isZero();
 	}
 
+	/** BCrypt only reads 72 bytes; 30 Hangul characters are 90 bytes but only 30 chars for @Size. */
+	@Test
+	void signup_passwordOver72Bytes_returns400_andLoginWithItReturns401() throws Exception {
+		String longPassword = "가".repeat(30);
+		signup("user1", longPassword)
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION"));
+		assertThat(users.count()).isZero();
+
+		signup("user1", "password123").andExpect(status().isCreated());
+		login("user1", longPassword).andExpect(status().isUnauthorized());
+	}
+
 	@Test
 	void login_wrongPasswordOrUnknownUser_returns401() throws Exception {
 		signup("user1", "password123").andExpect(status().isCreated());

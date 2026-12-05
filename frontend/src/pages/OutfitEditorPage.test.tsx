@@ -2,7 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { CatalogItem } from '../api/types'
+import { render } from '@testing-library/react'
+import { MemoryRouter, useNavigate } from 'react-router-dom'
+import App from '../App'
 import { me, mockApi, outfit, renderApp, serverItem } from '../testUtils'
+
+function BackButton() {
+  const navigate = useNavigate()
+  return <button onClick={() => navigate(-1)}>뒤로</button>
+}
 
 vi.mock('../lib/cutout', () => ({ getCutout: async (i: { imageUrl: string }) => ({ url: 'cut:' + i.imageUrl, removed: true }) }))
 
@@ -145,5 +153,53 @@ describe('OutfitEditorPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: '저장' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('title: 필수')
     expect(sessionStorage.length).toBe(0)
+  })
+
+  it('editorDraft_keptWhenTokenExpiresDuringCatalogSearch', async () => {
+    let searches = 0
+    mockApi({
+      ...base,
+      'GET /api/catalog/search': () =>
+        ++searches === 2
+          ? { status: 401, body: { code: 'UNAUTHORIZED', message: '로그인이 필요합니다' } }
+          : { status: 200, body: [topProduct] },
+      'POST /api/auth/login': { status: 200, body: { token: 'fresh', user: me } },
+    })
+    renderApp('/editor')
+    await pickTop()
+    await userEvent.type(screen.getByLabelText('제목'), '검색 중 만료')
+    await userEvent.click(screen.getByRole('tab', { name: '하의' })) // second search -> 401
+
+    await screen.findByRole('button', { name: '로그인' })
+    await userEvent.type(screen.getByLabelText('아이디'), 'user1')
+    await userEvent.type(screen.getByLabelText('비밀번호'), 'password1!')
+    await userEvent.click(screen.getByRole('button', { name: '로그인' }))
+
+    expect(await screen.findByDisplayValue('검색 중 만료')).toBeInTheDocument()
+    expect(await screen.findByTestId('item-TOP')).toBeInTheDocument()
+  })
+
+  it('editor_backToJustCreatedOutfit_reloadsItInsteadOfShowingBlank', async () => {
+    mockApi({
+      ...base,
+      'POST /api/outfits': { status: 201, body: outfit({ id: 7, title: '첫 코디' }) },
+      'GET /api/outfits/7': { status: 200, body: outfit({ id: 7, title: '첫 코디' }) },
+    })
+    localStorage.setItem('token', 'tok')
+    render(
+      <MemoryRouter initialEntries={['/editor']}>
+        <BackButton />
+        <App />
+      </MemoryRouter>,
+    )
+    await userEvent.type(await screen.findByLabelText('제목'), '첫 코디')
+    await userEvent.click(screen.getByRole('button', { name: '저장' }))
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/editor/7'))
+
+    await userEvent.click(screen.getByRole('link', { name: '새 코디' }))
+    await waitFor(() => expect(screen.getByLabelText('제목')).toHaveValue(''))
+
+    await userEvent.click(screen.getByRole('button', { name: '뒤로' }))
+    expect(await screen.findByDisplayValue('첫 코디')).toBeInTheDocument()
   })
 })
