@@ -2,32 +2,89 @@
 
 마네킹에 옷을 겹쳐 입혀 코디를 미리 보고, 코디를 저장·공개·좋아요·가져오기 할 수 있는 2D 피팅 웹서비스입니다. (웹서비스설계 Term Project)
 
-> 서비스 소개, 실행 방법, 환경변수, DB 초기화, 테스트 방법은 Task 11에서 채웁니다.
+- 네이버 쇼핑 검색(또는 내장 예시 상품)에서 상의·하의·신발을 고르면 브라우저에서 배경을 지워 마네킹 위에 겹쳐 보여 줍니다.
+- 옷은 끌어서 위치를, 슬라이더로 크기를 직접 보정할 수 있습니다.
+- 코디는 `초안 → 공개 → 숨김` 상태를 따르며, 상태 변경과 권한은 모두 서버가 검사합니다.
 
-## 구성
+## 사용 기술
 
-- `backend/` Spring Boot (Java 17 호환, Gradle)
-- `frontend/` React + TypeScript + Vite
-- `docs/` 설계 문서와 구현 계획
+| 영역 | 기술 |
+| --- | --- |
+| 백엔드 | Spring Boot 4.2, Java 17(소스 호환), Spring Security(JWT, 상태 없음), Spring Data JPA |
+| DB | 개발·테스트 H2(메모리), 배포 환경변수로 지정하는 DB(`DB_URL`) |
+| 프론트엔드 | React 19, TypeScript, Vite, React Router, Vitest + Testing Library |
+| 배경 제거 | `@imgly/background-removal` 1.7.0 (브라우저에서 실행, AGPL) |
+| 테스트 | JUnit 5, MockMvc, Mockito, Vitest |
 
-## 개발 실행(임시)
+## 프로젝트 구조
 
 ```
-cd backend && ./gradlew bootRun
-cd frontend && npm install && npm run dev
+backend/    Spring Boot (REST API + 빌드된 화면 서빙)
+frontend/   React 앱
+scripts/    build.sh(단일 jar 빌드), smoke.mjs(배포 후 점검), make_demo_images.py(예시 옷 이미지 생성)
+docs/       설계 문서, 구현 계획, 보고서, 시연 대본
 ```
+
+## 빠른 실행 (개발)
+
+필요한 것: JDK 17 이상, Node.js 20 이상.
+
+```bash
+# 터미널 1: 백엔드 (예시 계정까지 만들려면 비밀번호 환경변수를 함께 준다)
+cd backend
+SEED_USER_PASSWORD=demo-pass-1234 SEED_ADMIN_PASSWORD=admin-pass-1234 ./gradlew bootRun
+
+# 터미널 2: 프론트엔드 (/api, /demo 요청을 8080으로 넘긴다)
+cd frontend
+npm install
+npm run dev
+```
+
+브라우저에서 `http://localhost:5173`을 엽니다. Windows PowerShell에서는 환경변수를 `$env:SEED_USER_PASSWORD='demo-pass-1234'; $env:SEED_ADMIN_PASSWORD='admin-pass-1234'; .\gradlew.bat bootRun` 처럼 지정합니다.
+
+## 환경변수
+
+값은 저장소에 올리지 않습니다. 항목 이름은 `.env.example`과 같습니다.
+
+| 이름 | 필수 | 설명 |
+| --- | --- | --- |
+| `JWT_SECRET` | 운영 필수 | JWT 서명 키, 32바이트 이상. 개발 기본값은 운영에서 쓰지 않습니다. |
+| `JWT_EXPIRES_MINUTES` | 아니오 | 로그인 유지 시간(분), 기본 60 |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | 운영 필수 | 운영(`prod`) 프로필의 DB 연결 정보 |
+| `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | 아니오 | 네이버 쇼핑 검색 API 키. 없으면 예시 상품 9개만 보입니다. |
+| `SEED_USER_PASSWORD`, `SEED_ADMIN_PASSWORD` | 아니오 | 설정하면 시작할 때 `user1`, `user2`(일반), `admin`(관리자) 계정을 만듭니다. |
+| `PORT` | 아니오 | 서버 포트, 기본 8080 |
+
+## DB 초기화와 예시 데이터
+
+- 마이그레이션 도구 없이 엔티티로 테이블을 만듭니다. 개발(H2 메모리)은 실행할 때마다 새로 만들어지고, 운영은 `ddl-auto: update`입니다.
+- 예시 데이터(시드)는 서버가 시작할 때 자동으로 들어갑니다. 계정은 `SEED_*` 비밀번호가 설정된 경우에만, 예시 상품 9개(상의·하의·신발 각 3개)는 상품 테이블이 비어 있을 때만 만듭니다. 이미 있으면 건드리지 않습니다.
+- 예시 옷 그림은 `scripts/make_demo_images.py`가 직접 그린 것이라 저작권 문제가 없습니다.
 
 ## 배포 (JCloud)
 
-1. 빌드: 저장소 루트에서 `bash scripts/build.sh` — 프론트를 빌드해 백엔드 정적 자원으로 복사하고 `backend/build/libs/backend-0.0.1-SNAPSHOT.jar`를 만든다. jar 하나가 화면과 API를 함께 서빙한다.
-2. 실행: `SPRING_PROFILES_ACTIVE=prod java -jar backend-0.0.1-SNAPSHOT.jar` (포트는 `PORT`, 기본 8080). 운영 프로필은 `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` 환경변수가 필요하다.
-3. 확인: 다른 기기에서 `https://<JCloud 주소>/api/health`가 `{"status":"UP"}`이고, `/login`을 직접 열어도 앱이 뜨는지 본다.
+1. 빌드: 저장소 루트에서 `bash scripts/build.sh` — 프론트를 빌드해 백엔드 정적 자원으로 복사하고 `backend/build/libs/backend-0.0.1-SNAPSHOT.jar`를 만듭니다. jar 하나가 화면과 API를 함께 서빙합니다.
+2. 실행: `SPRING_PROFILES_ACTIVE=prod java -jar backend-0.0.1-SNAPSHOT.jar` (위 환경변수 필요)
+3. 확인: 다른 기기에서 `https://<JCloud 주소>/api/health`가 `{"status":"UP"}`인지, `/login`을 직접 열어도 앱이 뜨는지 봅니다. 이어서 아래 명령으로 주요 규칙을 한 번에 점검합니다.
 
-> JCloud의 실제 배포 절차(업로드 방법, 지원 DB, 실행 방식)는 수업 자료와 교수·조교 안내로 확인한 뒤 이 절을 갱신한다. 확인 전에는 위 내용이 로컬에서 검증된 부분(빌드와 jar 실행)까지다.
+```bash
+node scripts/smoke.mjs https://<JCloud 주소> <SEED_USER_PASSWORD> <SEED_ADMIN_PASSWORD>
+```
+
+> JCloud의 실제 배포 절차(업로드 방법, 지원 DB)와 최종 주소는 팀이 수업 안내를 확인한 뒤 이 절에 적습니다. (아직 미확정)
 
 ## 테스트
 
+```bash
+cd backend && ./gradlew test          # 104개: 인증, 코디 상태 전이, 권한, 중복, 트랜잭션, 카탈로그, 이미지 중계
+cd frontend && npm test -- --run      # 54개: API 클라이언트, 로그인·가입, 편집·공개·좋아요·가져오기 화면, 배경 제거 대체 동작
+node scripts/smoke.mjs http://localhost:8080 <user-pw> <admin-pw>   # 실행 중인 서버에 대한 19개 시나리오
 ```
-cd backend && ./gradlew test
-cd frontend && npm test -- --run
-```
+
+## 주요 규칙 요약
+
+- 코디 상태: `DRAFT → PUBLISHED → HIDDEN`. 수정·삭제는 초안에서만, 공개는 옷이 1개 이상일 때만, 숨김은 소유자 또는 관리자가 공개 상태에서만 할 수 있습니다.
+- 좋아요: 남의 공개 코디에만, 사용자당 한 번(DB 유니크 제약 + 서버 검사). 가져오기는 한 트랜잭션으로 복사되며 중간에 실패하면 전부 되돌아갑니다.
+- 오류 응답은 `{ "code": "...", "message": "..." }` 형식이고 상태 코드는 400(입력 오류) / 401(로그인 필요) / 403(권한 없음) / 404 / 409(상태·중복 충돌)입니다.
+
+보고서는 `docs/report.pdf`, 시연 영상 대본은 `docs/demo-script.md`에 있습니다.
