@@ -33,10 +33,11 @@ import com.fitting.user.User;
 @Service
 public class AiPreviewService {
 
-	static final String PROMPT = "Create one realistic, full-body, front-facing studio photo of a plain, faceless "
-			+ "mannequin standing on a light grey background. The mannequin must wear exactly the garments shown in the "
-			+ "attached product pictures, each labeled TOP, BOTTOM or SHOES. Keep every item's shape, color, pattern "
-			+ "and length faithful to its picture. Do not add any other clothing, accessories, text or logos.";
+	static final String PROMPT = "Create one realistic, full-body, front-facing fashion photo of a single imaginary adult "
+			+ "model standing on a plain, seamless white background, in soft even studio light. The model must wear "
+			+ "exactly the garments shown in the attached product pictures, each labeled TOP, BOTTOM or SHOES. Keep "
+			+ "every item's shape, color, pattern and length faithful to its picture. Keep the whole body in frame, "
+			+ "head to feet. Do not add any other clothing, accessories, text or logos.";
 
 	private final OutfitService outfits;
 	private final GeminiImageClient gemini;

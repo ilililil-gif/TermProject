@@ -59,6 +59,9 @@ public class ImageProxyService {
 		}
 		String type = response.contentType() == null ? ""
 				: response.contentType().split(";")[0].strip().toLowerCase(Locale.ROOT);
+		if (type.equals("image/jpg")) { // some CDNs (Musinsa) use this non-standard name for JPEG
+			type = "image/jpeg";
+		}
 		if (!ALLOWED_TYPES.contains(type)) {
 			throw new UpstreamException("지원하지 않는 이미지 형식입니다.");
 		}

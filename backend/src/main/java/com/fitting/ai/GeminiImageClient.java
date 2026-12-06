@@ -5,6 +5,8 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
@@ -19,6 +21,8 @@ import com.fitting.common.UpstreamException;
  * a message or log line; every failure becomes an UpstreamException (502) with a user-readable text.
  */
 public class GeminiImageClient {
+
+	private static final Logger log = LoggerFactory.getLogger(GeminiImageClient.class);
 
 	public record InputImage(String label, byte[] bytes, String mimeType) {
 	}
@@ -78,6 +82,8 @@ public class GeminiImageClient {
 					.retrieve()
 					.body(Response.class);
 		} catch (RestClientResponseException e) {
+			// The reason (quota, billing, bad model name) is only in Google's body; keep it in the server log, never in the response.
+			log.warn("Gemini request failed: status={} body={}", e.getStatusCode().value(), e.getResponseBodyAsString());
 			if (e.getStatusCode().value() == 429) {
 				throw new UpstreamException("AI 서비스 사용량이 많습니다. 잠시 후 다시 시도해 주세요.");
 			}

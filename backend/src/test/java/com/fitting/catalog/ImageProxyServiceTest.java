@@ -43,6 +43,15 @@ class ImageProxyServiceTest {
 	}
 
 	@Test
+	void fetch_nonStandardJpgContentType_isTreatedAsJpeg() {
+		fetcher.response = new ImageFetcher.Response(200, "image/jpg", new byte[] { 1, 2, 3 });
+
+		ProxiedImage image = service.fetch("https://shopping-phinf.pstatic.net/a.jpg");
+
+		assertThat(image.contentType()).isEqualTo("image/jpeg");
+	}
+
+	@Test
 	void fetch_allowedHttpsImage_returnsBytesAndContentType() {
 		ProxiedImage image = service.fetch("https://shopping-phinf.pstatic.net/a.png");
 

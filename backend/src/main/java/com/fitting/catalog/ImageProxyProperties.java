@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record ImageProxyProperties(List<String> allowedHostSuffixes) {
 
 	public List<String> suffixesOrDefault() {
-		return allowedHostSuffixes == null || allowedHostSuffixes.isEmpty() ? List.of("pstatic.net")
+		return allowedHostSuffixes == null || allowedHostSuffixes.isEmpty() ? List.of("pstatic.net", "msscdn.net")
 				: allowedHostSuffixes;
 	}
 }
