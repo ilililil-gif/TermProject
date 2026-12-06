@@ -6,14 +6,17 @@ import { mockApi, outfit, renderApp } from '../testUtils'
 vi.mock('../lib/cutout', () => ({ getCutout: async (i: { imageUrl: string }) => ({ url: i.imageUrl, removed: false }) }))
 
 describe('LandingPage', () => {
-  beforeEach(() => localStorage.clear())
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+  })
 
   it('home_visitor_seesIntroductionFirst_notTheFeed', async () => {
     mockApi({ 'GET /api/outfits/public': { status: 200, body: [] } })
     renderApp('/', false)
 
     expect(await screen.findByTestId('page-landing')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('마네킹에 입혀 보고')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('사기 전에')
     expect(screen.queryByTestId('page-public')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: '로그인' })).toBeInTheDocument()
   })
@@ -25,7 +28,7 @@ describe('LandingPage', () => {
 
     const list = await screen.findByTestId('landing-popular')
     expect(within(list).getByText('인기 코디')).toBeInTheDocument()
-    expect(screen.getAllByRole('link', { name: '공개 코디 둘러보기' })[0]).toHaveAttribute('href', '/outfits')
+    expect(screen.getAllByRole('link', { name: '다른 사람 코디 구경하기' })[0]).toHaveAttribute('href', '/outfits')
   })
 
   it('home_previewFailure_isIgnored', async () => {
@@ -40,6 +43,7 @@ describe('LandingPage', () => {
   it('home_createButton_asksVisitorToLogIn', async () => {
     mockApi({ 'GET /api/outfits/public': { status: 200, body: [] } })
     renderApp('/', false)
+    // header, hero and closing band each have one; the hero's is the second
     await userEvent.click((await screen.findAllByRole('link', { name: '코디 만들기' }))[1])
 
     expect(await screen.findByTestId('location')).toHaveTextContent('/login?returnTo=%2Feditor')

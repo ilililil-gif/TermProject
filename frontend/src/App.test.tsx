@@ -12,4 +12,15 @@ describe('App', () => {
     )
     expect(await screen.findByRole('link', { name: '코디 피팅' })).toBeInTheDocument()
   })
+
+  it('offers a skip link that points at the main content', async () => {
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <App />
+      </MemoryRouter>,
+    )
+    const skip = await screen.findByRole('link', { name: '본문 바로가기' })
+    expect(skip).toHaveAttribute('href', '#main')
+    expect(document.getElementById('main')).toBeInTheDocument()
+  })
 })

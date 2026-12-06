@@ -82,3 +82,70 @@ describe('CatalogPanel', () => {
     expect(screen.queryByText('배경 제거 중…')).toBeNull()
   })
 })
+
+describe('CatalogPanel: shop link and manual add', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    getCutout.mockReset()
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('musinsaLink_opensSearchInNewTab', async () => {
+    mockSearch(200, [])
+    render(<CatalogPanel onPick={() => {}} />)
+    await userEvent.type(screen.getByLabelText('검색어'), '청바지')
+    const link = screen.getByRole('link', { name: '무신사에서 찾기' })
+    expect(link).toHaveAttribute('href', expect.stringContaining('www.musinsa.com/search'))
+    expect(link).toHaveAttribute('href', expect.stringContaining(encodeURIComponent('청바지')))
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
+  })
+
+  it('manualAdd_callsOnPickWithCustomItem', async () => {
+    mockSearch(200, [])
+    getCutout.mockResolvedValue({ url: 'blob:c', removed: true })
+    const onPick = vi.fn()
+    render(<CatalogPanel onPick={onPick} />)
+    await userEvent.click(screen.getByText('이미지 주소로 상품 추가'))
+    await userEvent.click(screen.getByText('상품명, 가격, 링크 입력 (선택)'))
+    await userEvent.type(screen.getByLabelText(/^상품명/), '검정 후드')
+    await userEvent.type(screen.getByLabelText('가격'), '39900')
+    await userEvent.type(screen.getByLabelText('이미지 주소'), 'https://shopping-phinf.pstatic.net/a.jpg')
+    await userEvent.click(screen.getByRole('button', { name: '상의에 추가' }))
+    await waitFor(() => expect(onPick).toHaveBeenCalled())
+    expect(onPick.mock.calls[0][0]).toMatchObject({ title: '검정 후드', price: 39900, source: 'custom', category: 'TOP' })
+    expect(onPick.mock.calls[0][1]).toBe('blob:c')
+  })
+
+  it('manualAdd_badImage_showsError_andDoesNotPick', async () => {
+    mockSearch(200, [])
+    const onPick = vi.fn()
+    render(<CatalogPanel onPick={onPick} />)
+    await userEvent.click(screen.getByText('이미지 주소로 상품 추가'))
+    await userEvent.type(screen.getByLabelText(/^상품명/), '검정 후드')
+    await userEvent.type(screen.getByLabelText('이미지 주소'), 'http://x.com/a.jpg')
+    await userEvent.click(screen.getByRole('button', { name: '상의에 추가' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('https://')
+    expect(onPick).not.toHaveBeenCalled()
+  })
+})
+
+describe('CatalogPanel: image address only', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    getCutout.mockReset()
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('onlyImageAddress_addsItemWithAutoName', async () => {
+    mockSearch(200, [])
+    getCutout.mockResolvedValue({ url: 'blob:c', removed: false })
+    const onPick = vi.fn()
+    render(<CatalogPanel onPick={onPick} />)
+    await userEvent.click(screen.getByText('이미지 주소로 상품 추가'))
+    await userEvent.type(screen.getByLabelText('이미지 주소'), 'https://img.example/a.jpg')
+    await userEvent.click(screen.getByRole('button', { name: '상의에 추가' }))
+    await waitFor(() => expect(onPick).toHaveBeenCalled())
+    expect(onPick.mock.calls[0][0]).toMatchObject({ title: '상의 상품', price: null, linkUrl: null, source: 'custom' })
+  })
+})

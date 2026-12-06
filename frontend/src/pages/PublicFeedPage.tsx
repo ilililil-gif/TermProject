@@ -122,12 +122,17 @@ export default function PublicFeedPage() {
               <Link to={`/outfits/${o.id}`} className="thumb" aria-label={`${o.title} 보기`} tabIndex={-1}>
                 <OutfitThumb items={o.items} />
                 {isNew(o.createdAt) && <span className="tag">NEW</span>}
-                <span className="peek" aria-hidden="true">
-                  {o.items.map((i, n) => (
-                    <span key={n}>{i.title}</span>
-                  ))}
-                </span>
               </Link>
+              {o.ownerId !== user?.id && (
+                <button
+                  className="icon heart"
+                  aria-label="좋아요"
+                  aria-pressed={o.likedByMe}
+                  onClick={() => void like(o)}
+                >
+                  <Heart filled={o.likedByMe} />
+                </button>
+              )}
               <div className="meta">
                 <Link to={`/outfits/${o.id}`} className="title">
                   {o.title}
@@ -138,16 +143,6 @@ export default function PublicFeedPage() {
                 </div>
               </div>
               <div className="actions">
-                {o.ownerId !== user?.id && (
-                  <button
-                    className="icon"
-                    aria-label="좋아요"
-                    aria-pressed={o.likedByMe}
-                    onClick={() => void like(o)}
-                  >
-                    <Heart filled={o.likedByMe} />
-                  </button>
-                )}
                 <button onClick={() => void copy(o)}>가져오기</button>
               </div>
             </li>

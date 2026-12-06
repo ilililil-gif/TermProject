@@ -10,19 +10,36 @@
   font-display: swap;
   src: url('./assets/fonts/Pretendard-Bold.subset.woff2') format('woff2');
 }
+@font-face {
+  font-family: 'Hahmlet';
+  font-weight: 700;
+  font-display: swap;
+  src: url('./assets/fonts/Hahmlet-Bold.subset.woff2') format('woff2');
+}
 
 :root {
-  --ink: #1c1b19;
+  /* one neutral ramp; the only colour in the chrome is the price-tag red, used for prices and "liked" */
+  --ink: #161616;
   --paper: #ffffff;
-  --mute: #75706a;
-  --line: #e2ddd3;
-  --surface: #f3f0ea;
-  --accent: #3f4a2c;
-  --accent-hover: #2f3822;
+  --mute: #5c5c5c;
+  --line: #e4e4e1;
+  --surface: #f6f6f4;
+  --accent: #161616;
+  --accent-hover: #3a3a3a;
   --danger: #d70015;
+  --kraft: #d8bc92;
+  /* red of a printed price tag: 5.9:1 on white, 4.7:1 on the kraft tags when darkened */
+  --tag-red: #c4281c;
+  --sticker-on-kraft: #961a11;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  /* radii nest: control 8, card 12, the picture plate inside a card 8 */
+  --radius-card: 12px;
+  /* the one shadow tier: used only when a card is hovered */
+  --shadow-hover: rgba(0, 0, 0, 0.02) 0 0 0 1px, rgba(0, 0, 0, 0.04) 0 2px 6px, rgba(0, 0, 0, 0.1) 0 4px 8px;
   --header-h: 52px;
 
+  /* big titles: a heavy Korean serif; everything else Pretendard */
+  --display: 'Hahmlet', 'Pretendard', serif;
   --sans: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
 
   font: 15px/1.55 var(--sans);

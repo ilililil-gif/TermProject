@@ -7,6 +7,8 @@ export type PlacedItem = { category: Category; src: string } & Placement
 /** Bottom is drawn first, then shoes, then the top over both. */
 const Z_INDEX: Record<Category, number> = { BOTTOM: 1, SHOES: 2, TOP: 3 }
 /** Width of an item at scale 1, as a share of the canvas width. */
+/** The mannequin picture, shared with the landing demo. */
+export const MANNEQUIN_SRC = '/mannequin-real.png'
 const BASE_WIDTH = 50
 
 interface Props<T extends PlacedItem> {
@@ -69,7 +71,7 @@ export default function MannequinCanvas<T extends PlacedItem>({ items, editable 
         onPointerCancel={() => setDrag(null)}
       >
         <img
-          src="/mannequin.svg"
+          src={MANNEQUIN_SRC}
           alt={decorative ? '' : '마네킹'}
           draggable={false}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}

@@ -45,7 +45,7 @@ export interface CatalogItem {
   linkUrl: string | null
   price: number | null
   preCut: boolean
-  source: 'naver' | 'demo'
+  source: 'naver' | 'demo' | 'custom'
 }
 
 export interface AiStatus {

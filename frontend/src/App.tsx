@@ -52,6 +52,9 @@ function Layout() {
   const wide = location.pathname === '/' || location.pathname === '/outfits'
   return (
     <>
+      <a href="#main" className="skip-link">
+        본문 바로가기
+      </a>
       <header className="app-header">
         <Link to="/" className="logo">
           코디 피팅
@@ -84,7 +87,7 @@ function Layout() {
           {location.pathname + location.search}
         </span>
       </header>
-      <main>
+      <main id="main" tabIndex={-1}>
         <div key={section} className={wide ? 'page-wide' : 'page'}>
           <Routes>
             <Route path="/" element={<LandingPage />} />

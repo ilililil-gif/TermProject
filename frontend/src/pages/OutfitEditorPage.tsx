@@ -22,6 +22,7 @@ export default function OutfitEditorPage() {
   const [title, setTitle] = useState('')
   const [items, setItems] = useState<PlacedItemWithMeta[]>([])
   const [outfitId, setOutfitId] = useState<number | null>(null)
+  const [savedVersion, setSavedVersion] = useState(0)
   const [editable, setEditable] = useState(true)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -89,6 +90,7 @@ export default function OutfitEditorPage() {
         : await api<Outfit>('/api/outfits', { method: 'POST', json: body })
       draftStore.clear(key)
       setOutfitId(saved.id)
+      setSavedVersion((v) => v + 1)
       if (!id) {
         createdHere.current = String(saved.id)
         navigate(`/editor/${saved.id}`, { replace: true })
@@ -156,7 +158,7 @@ export default function OutfitEditorPage() {
             </button>
           </div>
         )}
-        <AiPreviewPanel outfitId={outfitId} />
+        <AiPreviewPanel outfitId={outfitId} savedVersion={savedVersion} />
       </div>
       {editable && (
         <div>
