@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, messageOf, type CatalogItem, type Category } from '../api'
-import { buildCustomItem, loadCustomItems, musinsaSearchUrl, rememberCustomItem, type CustomItemInput, CATEGORIES, CATEGORY_LABEL, won } from '../outfit/outfit'
+import { buildCustomItem, forgetCustomItem, hideExampleItem, loadCustomItems, loadHiddenItemIds, showHiddenItems, musinsaSearchUrl, rememberCustomItem, type CustomItemInput, CATEGORIES, CATEGORY_LABEL, won } from '../outfit/outfit'
 
 const EMPTY_CUSTOM: CustomItemInput = { title: '', price: '', imageUrl: '', linkUrl: '' }
 
@@ -16,6 +16,8 @@ export default function CatalogPanel({ onPick }: Props) {
   const [customError, setCustomError] = useState<string | null>(null)
   // What the user added by hand is listed above the example items of its category.
   const [added, setAdded] = useState<CatalogItem[]>(loadCustomItems)
+  // Example items deleted here are only hidden in this browser.
+  const [hidden, setHidden] = useState<string[]>(loadHiddenItemIds)
 
   // The example items of the chosen tab. They never change while the page is open, so each tab loads once.
   const loaded = useRef<Partial<Record<Category, CatalogItem[]>>>({})
@@ -53,7 +55,12 @@ export default function CatalogPanel({ onPick }: Props) {
     onPick(result.item)
   }
 
-  const listed = [...added.filter((i) => i.category === category), ...(items ?? [])]
+  const listed = [...added.filter((i) => i.category === category), ...(items ?? []).filter((i) => !hidden.includes(i.id))]
+
+  function remove(item: CatalogItem) {
+    if (item.source === 'custom') setAdded(forgetCustomItem(item.id))
+    else setHidden(hideExampleItem(item.id))
+  }
 
   return (
     <section className="catalog-panel">
@@ -128,9 +135,17 @@ export default function CatalogPanel({ onPick }: Props) {
               <span>{item.title}</span>
               {item.price != null && <span>{won(item.price)}</span>}
             </button>
+            <button className="remove" aria-label={`${item.title} 삭제`} onClick={() => remove(item)}>
+              ×
+            </button>
           </li>
         ))}
       </ul>
+      {hidden.length > 0 && (
+        <button className="link show-hidden" onClick={() => setHidden(showHiddenItems())}>
+          숨긴 예시 상품 {hidden.length}개 다시 보기
+        </button>
+      )}
     </section>
   )
 }

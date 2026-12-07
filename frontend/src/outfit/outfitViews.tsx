@@ -60,7 +60,7 @@ export function OutfitInfo({ items, onRemove }: OutfitInfoProps) {
                 <span className="none">링크 없음</span>
               )}
             </div>
-            {onRemove && <button onClick={() => onRemove(i.category)}>{CATEGORY_LABEL[i.category]} 빼기</button>}
+            {onRemove && <button aria-label={`${CATEGORY_LABEL[i.category]} 삭제`} onClick={() => onRemove(i.category)}>삭제</button>}
           </li>
         ))}
       </ul>

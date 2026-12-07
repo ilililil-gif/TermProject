@@ -45,11 +45,11 @@ describe('OutfitInfo', () => {
     it('removeButton_onlyWhenAskedFor_andReportsTheCategory', async () => {
       const items = [{ category: 'TOP' as const, title: '맨투맨', imageUrl: 'https://i.example/t.jpg' }]
       const first = render(<OutfitInfo items={items} />)
-      expect(screen.queryByRole('button', { name: '상의 빼기' })).toBeNull()
+      expect(screen.queryByRole('button', { name: '상의 삭제' })).toBeNull()
       first.unmount()
       const removed: string[] = []
       render(<OutfitInfo items={items} onRemove={(c) => removed.push(c)} />)
-      await userEvent.click(screen.getByRole('button', { name: '상의 빼기' }))
+      await userEvent.click(screen.getByRole('button', { name: '상의 삭제' }))
       expect(removed).toEqual(['TOP'])
     })
   })

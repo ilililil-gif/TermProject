@@ -87,7 +87,13 @@ label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; fo
 .catalog-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; }
 .catalog-list button { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; font-size: 13px; border-radius: 12px; background: var(--surface); }
 .catalog-list button:hover:not(:disabled) { background: #ebebeb; transform: translateY(-2px); }
-.catalog-list img { object-fit: contain; width: 100%; mix-blend-mode: multiply; }
+.catalog-list img { object-fit: contain; width: 100%; }
+/* a small delete button in each tile's corner (example items are only hidden in this browser) */
+.catalog-list li { position: relative; }
+.catalog-list .remove { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; padding: 0; display: grid; place-items: center; border-radius: 50%; font-size: 16px; line-height: 1; color: var(--mute); background: var(--paper); }
+.catalog-list .remove:hover:not(:disabled) { color: var(--ink); background: var(--paper); transform: none; }
+.catalog-panel .show-hidden { margin-top: 12px; font-size: 13px; color: var(--mute); text-decoration: underline; text-underline-offset: 4px; }
+.catalog-panel .show-hidden:hover { color: var(--ink); }
 
 /* ---------- home: feed ---------- */
 .feed { padding: 32px var(--page-gutter) 80px; }
@@ -108,7 +114,10 @@ label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; fo
 .outfit-card .thumb { display: block; position: relative; padding: 12px 12px 0; background: var(--surface); border-radius: var(--radius-card); overflow: hidden; transition: box-shadow 0.3s var(--ease); }
 .outfit-card:hover .thumb { box-shadow: var(--shadow-hover); }
 .photo-strip { display: flex; align-items: center; justify-content: center; gap: 6px; aspect-ratio: 4 / 5; padding: 12px; overflow: hidden; }
-.photo-strip img { flex: 1 1 0; min-width: 0; max-height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.photo-strip img { flex: 1 1 0; min-width: 0; max-height: 100%; object-fit: contain; }
+/* Product photos that were not cut out: a light contrast lift turns near-white backgrounds (#ececec and up) into pure
+   white, and multiply then lets the tile colour show through, so the photo's box disappears. Cut-outs stay as they are. */
+.photo-strip img, .catalog-list img, .outfit-info img { filter: brightness(1.04) contrast(1.08); mix-blend-mode: multiply; }
 .outfit-card .title { font-weight: 700; font-size: 16px; text-decoration: none; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .outfit-card .price { font-size: 16px; line-height: 1.4; font-weight: 700; margin-top: 2px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .outfit-card .byline { color: var(--mute); font-size: 14px; display: flex; gap: 10px; }
@@ -272,7 +281,7 @@ main:focus { outline: none; }
 .outfit-info ul { list-style: none; padding: 0; margin: 0; }
 .outfit-info li { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 12px; padding: 10px; background: var(--surface); border-radius: 8px; margin-bottom: 8px; }
 .outfit-info li > button { grid-column: 1 / -1; justify-self: end; padding: 3px 12px; font-size: 13px; background: var(--paper); }
-.outfit-info img { width: 72px; height: 90px; object-fit: contain; background: var(--paper); border-radius: 6px; mix-blend-mode: multiply; }
+.outfit-info img { width: 72px; height: 90px; object-fit: contain; }
 .outfit-info .detail { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-width: 0; }
 .outfit-info .kind { font-size: 13px; color: var(--mute); flex-basis: 100%; }
 .outfit-info .name { min-width: 0; overflow-wrap: anywhere; }

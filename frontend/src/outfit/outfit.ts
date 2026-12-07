@@ -227,16 +227,45 @@ export function loadCustomItems(): CatalogItem[] {
   }
 }
 
-/** Puts the item first. The same picture added again moves up instead of appearing twice. */
-export function rememberCustomItem(item: CatalogItem): CatalogItem[] {
-  const next = [item, ...loadCustomItems().filter((i) => !(i.category === item.category && i.imageUrl === item.imageUrl))].slice(
-    0,
-    MAX_KEPT,
-  )
+function storeList<T>(key: string, list: T[]): T[] {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(next))
+    localStorage.setItem(key, JSON.stringify(list))
   } catch {
     // Storage full or blocked: the list just lasts until the page is closed.
   }
-  return next
+  return list
+}
+
+const storeCustomItems = (items: CatalogItem[]) => storeList(STORE_KEY, items)
+
+/** Puts the item first. The same picture added again moves up instead of appearing twice. */
+export function rememberCustomItem(item: CatalogItem): CatalogItem[] {
+  return storeCustomItems(
+    [item, ...loadCustomItems().filter((i) => !(i.category === item.category && i.imageUrl === item.imageUrl))].slice(0, MAX_KEPT),
+  )
+}
+
+/** Takes an added item out of the list. An outfit that already uses it keeps its own copy. */
+export function forgetCustomItem(id: string): CatalogItem[] {
+  return storeCustomItems(loadCustomItems().filter((i) => i.id !== id))
+}
+
+const HIDDEN_KEY = 'hiddenCatalogItems'
+
+/** Example items the user deleted. They are only hidden in this browser: the server keeps them for everyone else. */
+export function loadHiddenItemIds(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]')
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+export function hideExampleItem(id: string): string[] {
+  return storeList(HIDDEN_KEY, [...loadHiddenItemIds().filter((i) => i !== id), id])
+}
+
+export function showHiddenItems(): string[] {
+  return storeList<string>(HIDDEN_KEY, [])
 }

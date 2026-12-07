@@ -29,7 +29,7 @@ const base = {
 
 async function pickTop() {
   await userEvent.click(await screen.findByRole('button', { name: '흰 티셔츠 선택' }))
-  await screen.findByRole('button', { name: '상의 빼기' })
+  await screen.findByRole('button', { name: '상의 삭제' })
 }
 
 describe('OutfitEditorPage', () => {
@@ -97,7 +97,7 @@ describe('OutfitEditorPage', () => {
     renderApp('/editor')
     await pickTop()
     await userEvent.click(screen.getByRole('button', { name: '흰 티셔츠 선택' }))
-    await waitFor(() => expect(screen.getAllByRole('button', { name: '상의 빼기' })).toHaveLength(1))
+    await waitFor(() => expect(screen.getAllByRole('button', { name: '상의 삭제' })).toHaveLength(1))
   })
 
   it('editor_publishWithoutItems_showsServerMessage', async () => {
@@ -125,8 +125,8 @@ describe('OutfitEditorPage', () => {
     })
     renderApp('/editor/5')
     expect(await screen.findByDisplayValue('저장된 코디')).toBeInTheDocument()
-    expect(await screen.findByRole('button', { name: '상의 빼기' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '하의 빼기' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '상의 삭제' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '하의 삭제' })).toBeInTheDocument()
   })
 
   it('editor_nonDraft_isReadOnlyWithMessage', async () => {
@@ -160,7 +160,7 @@ describe('OutfitEditorPage', () => {
     await userEvent.click(screen.getByRole('button', { name: '로그인' }))
 
     expect(await screen.findByDisplayValue('복원될 코디')).toBeInTheDocument()
-    expect(await screen.findByRole('button', { name: '상의 빼기' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '상의 삭제' })).toBeInTheDocument()
   })
 
   it('editorDraft_keptWhenSaveFailsWithServerError', async () => {
@@ -219,7 +219,7 @@ describe('OutfitEditorPage', () => {
     await userEvent.click(screen.getByRole('button', { name: '로그인' }))
 
     expect(await screen.findByDisplayValue('목록 중 만료')).toBeInTheDocument()
-    expect(await screen.findByRole('button', { name: '상의 빼기' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '상의 삭제' })).toBeInTheDocument()
   })
 
   it('editor_backToJustCreatedOutfit_reloadsItInsteadOfShowingBlank', async () => {

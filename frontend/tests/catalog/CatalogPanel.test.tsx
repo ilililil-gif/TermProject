@@ -157,4 +157,43 @@ describe('CatalogPanel: added items are listed', () => {
     }
     expect(screen.getAllByRole('button', { name: '상의 상품 선택' })).toHaveLength(1)
   })
+
+  it('addedItem_canBeDeleted_andStaysGoneAfterAReload', async () => {
+    mockItems(200, [item])
+    const onPick = vi.fn()
+    const first = render(<CatalogPanel onPick={onPick} />)
+    await screen.findByRole('button', { name: '흰 티셔츠 선택' })
+    await userEvent.click(screen.getByText('이미지 주소로 상품 추가'))
+    await userEvent.type(screen.getByLabelText('이미지 주소'), 'https://img.example/a.jpg')
+    await userEvent.click(screen.getByRole('button', { name: '상의에 추가' }))
+    onPick.mockClear()
+
+    await userEvent.click(await screen.findByRole('button', { name: '상의 상품 삭제' }))
+    expect(screen.queryByRole('button', { name: '상의 상품 선택' })).toBeNull()
+    expect(screen.getByRole('button', { name: '흰 티셔츠 선택' })).toBeInTheDocument()
+    expect(onPick).not.toHaveBeenCalled()
+    first.unmount()
+
+    mockItems(200, [item])
+    render(<CatalogPanel onPick={() => {}} />)
+    await screen.findByRole('button', { name: '흰 티셔츠 선택' })
+    expect(screen.queryByRole('button', { name: '상의 상품 선택' })).toBeNull()
+  })
+
+  it('exampleItem_canBeHiddenInThisBrowser_andShownAgain', async () => {
+    mockItems(200, [item])
+    const onPick = vi.fn()
+    const first = render(<CatalogPanel onPick={onPick} />)
+    await userEvent.click(await screen.findByRole('button', { name: '흰 티셔츠 삭제' }))
+    expect(screen.queryByRole('button', { name: '흰 티셔츠 선택' })).toBeNull()
+    expect(onPick).not.toHaveBeenCalled()
+    first.unmount()
+
+    // still hidden after a reload
+    mockItems(200, [item])
+    render(<CatalogPanel onPick={() => {}} />)
+    await userEvent.click(await screen.findByRole('button', { name: '숨긴 예시 상품 1개 다시 보기' }))
+    expect(screen.getByRole('button', { name: '흰 티셔츠 선택' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /다시 보기/ })).toBeNull()
+  })
 })
