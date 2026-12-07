@@ -1,5 +1,6 @@
 package fitting.config;
 
+import java.util.Arrays;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -22,12 +23,41 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import fitting.outfit.OutfitItem.Category;
 import fitting.user.User.Role;
 
-/** Example data for the demo and for graders: three test accounts, nine bundled demo products and a few published outfits. Safe to run repeatedly. */
+/**
+ * Example data for the demo and for graders: three test accounts, three example products (one top, bottoms and shoes from
+ * Musinsa, pictures bundled under /demo/) and a few published outfits. Safe to run repeatedly.
+ */
 @Component
 @ConditionalOnProperty(prefix = "app.seed", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class DataSeeder implements CommandLineRunner {
 
 	private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
+
+	/** One example product: what the catalog offers and what the seeded outfits wear. Its picture is /demo/<category>.png. */
+	record DemoProduct(Category category, String title, String link, int price) {
+
+		String imageUrl() {
+			return "/demo/" + category.name().toLowerCase() + ".png";
+		}
+
+		CatalogItem toCatalogItem() {
+			return new CatalogItem(category, title, imageUrl(), link, price);
+		}
+
+		/** The placement is not drawn anymore; the fixed values only satisfy the API. */
+		OutfitItemRequest toOutfitItem() {
+			return new OutfitItemRequest(category, title, imageUrl(), link, price, 0.5, 0.5, 1);
+		}
+	}
+
+	// Names, sale prices and links as listed on Musinsa on 2026-12-07. The landing page (frontend/src/HeroLook.tsx) shows
+	// the same three products; change both together.
+	static final DemoProduct TOP = new DemoProduct(Category.TOP, "이지스티치 다이렉션 기모 맨투맨",
+			"https://www.musinsa.com/products/7675619", 24400);
+	static final DemoProduct BOTTOM = new DemoProduct(Category.BOTTOM, "다이브인 루즈드 와이드 플레어 데님 팬츠",
+			"https://www.musinsa.com/products/7242243", 109000);
+	static final DemoProduct SHOES = new DemoProduct(Category.SHOES, "킨치 PIMO 샌드",
+			"https://www.musinsa.com/products/5110946", 134250);
 
 	private final SeedProperties properties;
 	private final UserRepository users;
@@ -73,16 +103,7 @@ public class DataSeeder implements CommandLineRunner {
 		if (demoItems.count() > 0) {
 			return;
 		}
-		List<CatalogItem> items = List.of(
-				new CatalogItem(Category.TOP, "데모 흰색 티셔츠", "/demo/top-1.png", null, 19900),
-				new CatalogItem(Category.TOP, "데모 네이비 후드", "/demo/top-2.png", null, 39900),
-				new CatalogItem(Category.TOP, "데모 하늘색 셔츠", "/demo/top-3.png", null, 29900),
-				new CatalogItem(Category.BOTTOM, "데모 청바지", "/demo/bottom-1.png", null, 49900),
-				new CatalogItem(Category.BOTTOM, "데모 베이지 슬랙스", "/demo/bottom-2.png", null, 45900),
-				new CatalogItem(Category.BOTTOM, "데모 검정 반바지", "/demo/bottom-3.png", null, 25900),
-				new CatalogItem(Category.SHOES, "데모 흰색 스니커즈", "/demo/shoes-1.png", null, 59900),
-				new CatalogItem(Category.SHOES, "데모 검정 로퍼", "/demo/shoes-2.png", null, 69900),
-				new CatalogItem(Category.SHOES, "데모 갈색 부츠", "/demo/shoes-3.png", null, 79900));
+		List<CatalogItem> items = List.of(TOP.toCatalogItem(), BOTTOM.toCatalogItem(), SHOES.toCatalogItem());
 		demoItems.saveAll(items);
 	}
 
@@ -96,29 +117,15 @@ public class DataSeeder implements CommandLineRunner {
 		if (user1 == null || user2 == null) {
 			return;
 		}
-		publish(user1, "데일리 캐주얼", piece(Category.TOP, "데모 흰색 티셔츠", 1, 19900, 0.3, 0.95),
-				piece(Category.BOTTOM, "데모 청바지", 1, 49900, 0.58, 0.9),
-				piece(Category.SHOES, "데모 흰색 스니커즈", 1, 59900, 0.9, 0.5));
-		publish(user2, "블랙 앤 네이비", piece(Category.TOP, "데모 네이비 후드", 2, 39900, 0.3, 0.95),
-				piece(Category.BOTTOM, "데모 베이지 슬랙스", 2, 45900, 0.58, 0.9),
-				piece(Category.SHOES, "데모 검정 로퍼", 2, 69900, 0.9, 0.5));
-		publish(user1, "주말 외출", piece(Category.TOP, "데모 하늘색 셔츠", 3, 29900, 0.3, 0.95),
-				piece(Category.BOTTOM, "데모 검정 반바지", 3, 25900, 0.58, 0.9));
-		publish(user2, "미니멀 룩", piece(Category.TOP, "데모 흰색 티셔츠", 1, 19900, 0.3, 0.95),
-				piece(Category.BOTTOM, "데모 베이지 슬랙스", 2, 45900, 0.58, 0.9),
-				piece(Category.SHOES, "데모 갈색 부츠", 3, 79900, 0.9, 0.5));
-		publish(user1, "봄 소풍", piece(Category.TOP, "데모 네이비 후드", 2, 39900, 0.3, 0.95),
-				piece(Category.SHOES, "데모 흰색 스니커즈", 1, 59900, 0.9, 0.5));
+		publish(user1, "기모 맨투맨 데일리룩", TOP, BOTTOM, SHOES);
+		publish(user2, "와이드 데님 코디", BOTTOM, SHOES);
+		publish(user1, "맨투맨에 데님", TOP, BOTTOM);
 	}
 
-	private void publish(User owner, String title, OutfitItemRequest... items) {
-		Outfit outfit = outfitService.create(owner, new OutfitRequest(title, List.of(items)));
+	private void publish(User owner, String title, DemoProduct... products) {
+		List<OutfitItemRequest> items = Arrays.stream(products).map(DemoProduct::toOutfitItem).toList();
+		Outfit outfit = outfitService.create(owner, new OutfitRequest(title, items));
 		outfitService.publish(owner, outfit.getId());
-	}
-
-	private static OutfitItemRequest piece(Category category, String title, int n, int price, double y, double scale) {
-		return new OutfitItemRequest(category, title, "/demo/" + category.name().toLowerCase() + "-" + n + ".png", null,
-				price, 0.5, y, scale);
 	}
 
 	private static boolean isBlank(String value) {

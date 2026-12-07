@@ -139,7 +139,7 @@ class OutfitServiceTest {
 			assertThatThrownBy(() -> service.create(owner, request("코디", bad)))
 					.as(String.valueOf(image)).isInstanceOf(ValidationException.class);
 		}
-		OutfitItemRequest demo = new OutfitItemRequest(Category.TOP, "데모", "/demo/top1.png", null, null, 0.5, 0.5, 0.5);
+		OutfitItemRequest demo = new OutfitItemRequest(Category.TOP, "데모", "/demo/top.png", null, null, 0.5, 0.5, 0.5);
 		assertThat(service.create(owner, request("코디", demo)).getItems()).hasSize(1);
 	}
 

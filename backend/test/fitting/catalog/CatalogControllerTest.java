@@ -40,8 +40,8 @@ class CatalogControllerTest {
 	void setUp() {
 		cleaner.clear();
 		demoItems.deleteAll();
-		demoItems.save(new CatalogItem(Category.TOP, "데모 티셔츠", "/demo/top-1.png", null, 15000));
-		demoItems.save(new CatalogItem(Category.BOTTOM, "데모 바지", "/demo/bottom-1.png", null, 30000));
+		demoItems.save(new CatalogItem(Category.TOP, "데모 티셔츠", "/demo/top.png", null, 15000));
+		demoItems.save(new CatalogItem(Category.BOTTOM, "데모 바지", "/demo/bottom.png", null, 30000));
 		token = jwt.issue(users.save(new User("user1", "hash", Role.USER)));
 	}
 

@@ -39,6 +39,17 @@ describe('OutfitEditorPage', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
+  it('editor_hasNoMannequin_andShowsPickedClothesAsPhotos', async () => {
+    mockApi(base)
+    renderApp('/editor')
+    expect(await screen.findByText(/상의, 하의, 신발을 골라 보세요/)).toBeInTheDocument()
+
+    await pickTop()
+    expect(screen.queryByAltText('마네킹')).toBeNull()
+    expect(screen.getByRole('img', { name: '흰 티셔츠' })).toHaveAttribute('src', 'https://shop.pstatic.net/t.jpg')
+    expect(screen.queryByText(/상의, 하의, 신발을 골라 보세요/)).toBeNull()
+  })
+
   it('editor_save_postsItemsWithDefaultPlacement', async () => {
     const api = mockApi({
       ...base,

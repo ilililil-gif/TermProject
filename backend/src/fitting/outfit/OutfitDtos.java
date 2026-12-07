@@ -14,7 +14,10 @@ public final class OutfitDtos {
 	public record OutfitRequest(String title, List<OutfitItemRequest> items) {
 	}
 
-	/** x and y are the item's center relative to the mannequin canvas (0..1); scale is its size factor (0.05..2). */
+	/**
+	 * x, y (0..1) and scale (0.05..2) are a placement kept for compatibility: the screens no longer draw the outfit on a
+	 * mannequin, so clients send fixed defaults.
+	 */
 	public record OutfitItemRequest(Category category, String title, String imageUrl, String linkUrl, Integer price,
 			double x, double y, double scale) {
 	}

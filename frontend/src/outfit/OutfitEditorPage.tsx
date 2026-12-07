@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api, messageOf, type CatalogItem, type Outfit } from '../api'
 import { draftStore, toPlaced, toRequestItems, type PlacedItemWithMeta, defaultPlacement } from './outfit'
 import AiPreviewPanel from '../ai/AiPreviewPanel'
-import { OutfitInfo, DressUpDemo, MannequinCanvas } from './mannequin'
+import { OutfitInfo } from './outfitViews'
 import CatalogPanel from '../catalog/CatalogPanel'
 
 export default function OutfitEditorPage() {
@@ -109,11 +109,14 @@ export default function OutfitEditorPage() {
           <input value={title} maxLength={50} disabled={!editable} onChange={(e) => setTitle(e.target.value)} />
         </label>
         <div className="fit-board">
-          <MannequinCanvas items={items} />
-          <OutfitInfo
-            items={items}
-            onRemove={editable ? (c) => setItems((prev) => prev.filter((x) => x.category !== c)) : undefined}
-          />
+          {items.length === 0 ? (
+            <p className="empty-pick">상의, 하의, 신발을 골라 보세요. 고른 옷과 가격 합계가 여기에 모여요.</p>
+          ) : (
+            <OutfitInfo
+              items={items}
+              onRemove={editable ? (c) => setItems((prev) => prev.filter((x) => x.category !== c)) : undefined}
+            />
+          )}
         </div>
         {editable && (
           <div>
@@ -137,7 +140,6 @@ export default function OutfitEditorPage() {
       </div>
       {editable && (
         <div>
-          {items.length === 0 && <DressUpDemo />}
           <CatalogPanel onPick={onPick} />
         </div>
       )}

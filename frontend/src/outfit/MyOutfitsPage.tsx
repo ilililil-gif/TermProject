@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, messageOf, type Outfit, type OutfitStatus } from '../api'
-import { OutfitThumb } from './mannequin'
+import { OutfitThumb } from './outfitViews'
 
 const STATUS_LABEL: Record<OutfitStatus, string> = { DRAFT: '초안', PUBLISHED: '공개 중', HIDDEN: '숨겨짐' }
 

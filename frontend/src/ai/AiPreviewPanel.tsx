@@ -16,7 +16,7 @@ export function forgetPictures() {
   made.clear()
 }
 
-/** Optional realistic picture made by an AI model on the server. Failing or being switched off never blocks the mannequin. */
+/** Optional realistic picture made by an AI model on the server. Failing or being switched off never blocks editing the outfit. */
 export default function AiPreviewPanel({ outfitId, savedVersion = 0 }: Props) {
   const [status, setStatus] = useState<AiStatus | null>(null)
   const [busy, setBusy] = useState(false)
@@ -82,7 +82,7 @@ export default function AiPreviewPanel({ outfitId, savedVersion = 0 }: Props) {
       {enabled && outfitId === null && <p>저장한 뒤에 사용할 수 있습니다</p>}
       {enabled && <p>오늘 {remaining}회 남음</p>}
       {busy && <p>AI가 합성 중입니다… (최대 1분)</p>}
-      {error && <p role="alert">{error} 마네킹 화면은 그대로 사용할 수 있습니다.</p>}
+      {error && <p role="alert">{error} 코디 편집은 그대로 사용할 수 있습니다.</p>}
       {image && <img src={image} alt="AI 합성 결과" className="ai-result" />}
     </section>
   )

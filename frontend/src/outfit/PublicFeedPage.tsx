@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, apiPublic, messageOf, type Outfit } from '../api'
 import { useAuth, useLoginGate } from '../user/auth'
-import { revealRef, OutfitThumb } from './mannequin'
-import { isNew, parseCategory, totalPrice, won } from './outfit'
+import { PublicOutfitCard } from './outfitViews'
+import { parseCategory } from './outfit'
 
 const PAGE_SIZE = 20
 type Sort = 'latest' | 'popular'
@@ -88,7 +88,7 @@ export default function PublicFeedPage() {
           <h1>
             공개 코디 <span className="count">{shown ? shown.length : 0}</span>
           </h1>
-          <p className="sub">마네킹에 입혀 보고, 마음에 드는 코디는 가져가서 내 것으로 바꿔 보세요.</p>
+          <p className="sub">다른 사람의 코디를 둘러보고, 마음에 드는 코디는 가져가서 내 것으로 바꿔 보세요.</p>
         </div>
         <div className="sort" role="group" aria-label="정렬">
           <button className="link" aria-pressed={sort === 'latest'} onClick={() => setSort('latest')}>
@@ -106,45 +106,18 @@ export default function PublicFeedPage() {
         <p className="empty">{category ? '이 종류가 들어간 공개 코디가 없습니다' : '공개된 코디가 아직 없습니다'}</p>
       )}
       <ul className="outfit-grid">
-        {shown?.map((o, n) => {
-          const total = totalPrice(o.items)
-          return (
-            <li
-              key={o.id}
-              ref={revealRef}
-              style={{ '--reveal-delay': `${(n % 4) * 70}ms` } as CSSProperties}
-              data-testid={`outfit-${o.id}`}
-              className="outfit-card reveal"
-            >
-              <Link to={`/outfits/${o.id}`} className="thumb" aria-label={`${o.title} 보기`} tabIndex={-1}>
-                <OutfitThumb items={o.items} />
-                {isNew(o.createdAt) && <span className="tag">NEW</span>}
-              </Link>
-              {o.ownerId !== user?.id && (
-                <button
-                  className="icon heart"
-                  aria-label="좋아요"
-                  aria-pressed={o.likedByMe}
-                  onClick={() => void like(o)}
-                >
-                  <Heart filled={o.likedByMe} />
-                </button>
-              )}
-              <div className="meta">
-                <Link to={`/outfits/${o.id}`} className="title">
-                  {o.title}
-                </Link>
-                {total !== null && <p className="price">{won(total)}</p>}
-                <div className="byline">
-                  <span>by {o.ownerName}</span> <span>♥ {o.likeCount}</span>
-                </div>
-              </div>
-              <div className="actions">
-                <button onClick={() => void copy(o)}>가져오기</button>
-              </div>
-            </li>
-          )
-        })}
+        {shown?.map((o, n) => (
+          <PublicOutfitCard key={o.id} outfit={o} delayMs={(n % 4) * 70} markNew>
+            {o.ownerId !== user?.id && (
+              <button className="icon heart" aria-label="좋아요" aria-pressed={o.likedByMe} onClick={() => void like(o)}>
+                <Heart filled={o.likedByMe} />
+              </button>
+            )}
+            <div className="actions">
+              <button onClick={() => void copy(o)}>가져오기</button>
+            </div>
+          </PublicOutfitCard>
+        ))}
       </ul>
       {hasMore && (
         <button className="more" onClick={() => void loadPage(page + 1, sort)}>

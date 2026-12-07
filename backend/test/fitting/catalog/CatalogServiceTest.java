@@ -20,8 +20,8 @@ class CatalogServiceTest {
 	void setUp() {
 		demoItems = mock(CatalogItemRepository.class);
 		when(demoItems.findByCategoryOrderByIdAsc(Category.TOP)).thenReturn(List.of(
-				new CatalogItem(Category.TOP, "데모 티셔츠", "/demo/top-1.png", null, 15000),
-				new CatalogItem(Category.TOP, "데모 셔츠", "/demo/top-2.png", null, 25000)));
+				new CatalogItem(Category.TOP, "데모 티셔츠", "/demo/top.png", null, 15000),
+				new CatalogItem(Category.TOP, "데모 셔츠", "/demo/top.png", null, 25000)));
 		service = new CatalogService(demoItems);
 	}
 

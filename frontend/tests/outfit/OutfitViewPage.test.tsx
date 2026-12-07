@@ -17,8 +17,8 @@ describe('OutfitViewPage', () => {
     renderApp('/outfits/5')
     expect(await screen.findByText('봄 코디')).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: '코디 정보' })).toBeInTheDocument()
-    // shop photos are listed beside the mannequin, not laid over it
-    expect(screen.queryByTestId('item-TOP')).toBeNull()
+    // no mannequin: the outfit is shown as its clothes' own photos
+    expect(screen.queryByAltText('마네킹')).toBeNull()
     expect(screen.getAllByRole('img').some((img) => img.getAttribute('src') === 'https://shop.pstatic.net/TOP.jpg')).toBe(true)
     const link = screen.getAllByRole('link', { name: /상품/ })[0]
     expect(link).toHaveAttribute('href', 'https://shop.example/p')

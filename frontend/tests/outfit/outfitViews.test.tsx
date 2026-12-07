@@ -1,45 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MannequinCanvas, OutfitInfo, type PlacedItem } from '../../src/outfit/mannequin'
-
-describe('MannequinCanvas', () => {
-  const demo: PlacedItem[] = [
-    { category: 'TOP', imageUrl: '/demo/top-1.png', x: 0.5, y: 0.3, scale: 1 },
-    { category: 'BOTTOM', imageUrl: '/demo/bottom-1.png', x: 0.5, y: 0.6, scale: 1 },
-    { category: 'SHOES', imageUrl: '/demo/shoes-1.png', x: 0.5, y: 0.9, scale: 1 },
-  ]
-
-  describe('MannequinCanvas', () => {
-    it('exampleClothes_areWornOnTheMannequin', () => {
-      render(<MannequinCanvas items={demo} />)
-      expect(screen.getByAltText('마네킹')).toBeInTheDocument()
-      expect(screen.getAllByTestId(/^item-/)).toHaveLength(3)
-    })
-
-    it('layersBottomShoesTop', () => {
-      render(<MannequinCanvas items={demo} />)
-      const z = (id: string) => Number(screen.getByTestId(id).style.zIndex)
-      expect(z('item-BOTTOM')).toBeLessThan(z('item-SHOES'))
-      expect(z('item-SHOES')).toBeLessThan(z('item-TOP'))
-    })
-
-    it('shopPhotos_areNotLaidOverTheMannequin', () => {
-      render(
-        <MannequinCanvas
-          items={[{ category: 'TOP', imageUrl: 'https://image.msscdn.net/a.jpg', x: 0.5, y: 0.3, scale: 1 }, demo[1]]}
-        />,
-      )
-      expect(screen.getAllByTestId(/^item-/)).toHaveLength(1)
-      expect(screen.getByTestId('item-BOTTOM')).toBeInTheDocument()
-    })
-
-    it('hasNoDragOrSizeControls', () => {
-      render(<MannequinCanvas items={demo} />)
-      expect(screen.queryByLabelText('크기')).toBeNull()
-    })
-  })
-})
+import { OutfitInfo } from '../../src/outfit/outfitViews'
 
 describe('OutfitInfo', () => {
 

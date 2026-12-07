@@ -46,7 +46,7 @@ const t2 = await login('user2', userPw)
 const ta = await login('admin', adminPw)
 check('login user1/user2/admin', 'true', String(Boolean(t1 && t2 && ta)))
 
-const item = { category: 'TOP', title: 'demo', imageUrl: '/demo/top-1.png', linkUrl: null, price: 1000, x: 0.5, y: 0.3, scale: 1 }
+const item = { category: 'TOP', title: 'demo', imageUrl: '/demo/top.png', linkUrl: null, price: 1000, x: 0.5, y: 0.3, scale: 1 }
 const created = await call('POST', '/api/outfits', { token: t1, json: { title: `smoke-${Date.now()}`, items: [item] } })
 check('create outfit (DRAFT)', 201, created.status)
 const id = created.body?.id

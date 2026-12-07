@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -56,8 +57,8 @@ class DataSeederTest {
 		seeder.run();
 
 		assertThat(users1).isEqualTo(3);
-		assertThat(items1).isEqualTo(9);
-		assertThat(outfits.count()).isEqualTo(5);
+		assertThat(items1).isEqualTo(3);
+		assertThat(outfits.count()).isEqualTo(3);
 		assertThat(users.count()).isEqualTo(users1);
 		assertThat(demoItems.count()).isEqualTo(items1);
 	}
@@ -81,16 +82,19 @@ class DataSeederTest {
 		seeder("", null).run();
 
 		assertThat(users.count()).isZero();
-		assertThat(demoItems.count()).isEqualTo(9);
+		assertThat(demoItems.count()).isEqualTo(3);
 	}
 
 	@Test
-	void seededCatalog_hasThreeItemsPerCategory_withBundledImages() throws Exception {
+	void seededCatalog_hasOneItemPerCategory_withBundledImageAndMusinsaLink() throws Exception {
 		seeder("user-password-1", "admin-password-1").run();
 
 		for (Category category : Category.values()) {
-			assertThat(demoItems.findByCategoryOrderByIdAsc(category)).hasSize(3)
-					.allSatisfy(item -> assertThat(item.getImageUrl()).startsWith("/demo/"));
+			assertThat(demoItems.findByCategoryOrderByIdAsc(category)).hasSize(1).allSatisfy(item -> {
+				assertThat(new ClassPathResource("static" + item.getImageUrl()).exists()).isTrue();
+				assertThat(item.getLinkUrl()).startsWith("https://www.musinsa.com/products/");
+				assertThat(item.getPrice()).isPositive();
+			});
 		}
 	}
 
@@ -101,7 +105,7 @@ class DataSeederTest {
 		seeder.run();
 		seeder.run();
 
-		assertThat(outfits.findAll()).hasSize(5).allSatisfy(o -> {
+		assertThat(outfits.findAll()).hasSize(3).allSatisfy(o -> {
 			assertThat(o.getStatus()).isEqualTo(OutfitStatus.PUBLISHED);
 			assertThat(o.getItems()).isNotEmpty();
 		});

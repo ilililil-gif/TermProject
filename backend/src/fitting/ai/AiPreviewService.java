@@ -35,11 +35,12 @@ import fitting.ai.GeminiImageClient.GeminiProperties;
 @Service
 public class AiPreviewService {
 
-	static final String PROMPT = "Create one realistic, full-body, front-facing fashion photo of a single imaginary adult "
-			+ "model standing on a plain, seamless white background, in soft even studio light. The model must wear "
-			+ "exactly the garments shown in the attached product pictures, each labeled TOP, BOTTOM or SHOES. Keep "
-			+ "every item's shape, color, pattern and length faithful to its picture. Keep the whole body in frame, "
-			+ "head to feet. Do not add any other clothing, accessories, text or logos.";
+	static final String PROMPT = "Create one realistic, full-body, front-facing product photo of a single plain white "
+			+ "faceless store mannequin (not a person: no face, no hair, no skin) standing upright. The background must "
+			+ "be pure, solid white with nothing else in it: no floor line, props, shadows or scenery, only soft even "
+			+ "studio light. The mannequin must wear exactly the garments shown in the attached product pictures, each "
+			+ "labeled TOP, BOTTOM or SHOES. Keep every item's shape, color, pattern and length faithful to its picture. "
+			+ "Keep the whole mannequin in frame, head to feet. Do not add any other clothing, accessories, text or logos.";
 
 	private final OutfitService outfits;
 	private final GeminiImageClient gemini;

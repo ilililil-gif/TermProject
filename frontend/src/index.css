@@ -20,10 +20,8 @@
   --accent: #161616;
   --accent-hover: #3a3a3a;
   --danger: #d70015;
-  --kraft: #d8bc92;
-  /* red of a printed price tag: 5.9:1 on white, 4.7:1 on the kraft tags when darkened */
+  /* red of a pressed like: 5.9:1 on white */
   --tag-red: #c4281c;
-  --sticker-on-kraft: #961a11;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   /* radii nest: control 8, card 12, the picture plate inside a card 8 */
   --radius-card: 12px;

@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api, apiPublic, messageOf, type Outfit } from '../api'
 import { useAuth, useLoginGate } from '../user/auth'
 import AiPreviewPanel from '../ai/AiPreviewPanel'
-import { MannequinCanvas, OutfitInfo } from './mannequin'
+import { OutfitInfo, OutfitThumb } from './outfitViews'
 
 export default function OutfitViewPage() {
   const { id } = useParams()
@@ -42,7 +42,9 @@ export default function OutfitViewPage() {
       {error && <p role="alert">{error}</p>}
       {outfit && (
         <div className="view">
-          <MannequinCanvas items={outfit.items} />
+          <div className="view-photos">
+            <OutfitThumb items={outfit.items} eager />
+          </div>
           <div>
             <h2>{outfit.title}</h2>
             <p className="byline">

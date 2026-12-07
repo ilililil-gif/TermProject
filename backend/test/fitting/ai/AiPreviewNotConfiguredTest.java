@@ -61,7 +61,7 @@ class AiPreviewNotConfiguredTest {
 	@Test
 	void preview_withoutKey_returns503_andNeverCallsGemini() throws Exception {
 		Outfit o = outfits.create(owner, new OutfitRequest("코디", List.of(
-				new OutfitItemRequest(Category.TOP, "상품", "/demo/top-1.png", null, null, 0.5, 0.5, 0.5))));
+				new OutfitItemRequest(Category.TOP, "상품", "/demo/top.png", null, null, 0.5, 0.5, 0.5))));
 
 		mvc.perform(post("/api/outfits/" + o.getId() + "/ai-preview").header("Authorization", "Bearer " + token))
 				.andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("UNAVAILABLE"));

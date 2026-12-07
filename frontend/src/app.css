@@ -70,14 +70,12 @@ label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; fo
 .auth-form p:last-child a { color: var(--accent); text-decoration: none; }
 .auth-note { color: var(--mute); margin: -12px 0 20px; font-size: 15px; }
 
-/* ---------- mannequin ---------- */
-.mannequin-canvas { width: 100%; background: var(--surface); border-radius: 16px; overflow: hidden; }
-
 /* ---------- editor ---------- */
 .editor { display: grid; grid-template-columns: minmax(320px, 1.1fr) 1fr; gap: 48px; align-items: start; }
 @media (max-width: 800px) { .editor { grid-template-columns: 1fr; gap: 28px; } }
-.fit-board { display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 20px; align-items: start; margin-bottom: 20px; }
-@media (max-width: 560px) { .fit-board { grid-template-columns: 1fr; } }
+.fit-board { margin-bottom: 20px; }
+.empty-pick { color: var(--mute); background: var(--surface); border-radius: 14px; padding: 20px; }
+.view-photos .photo-strip { background: var(--surface); border-radius: 16px; }
 .editor-main input[type='text'] { width: 100%; max-width: 440px; }
 
 .catalog-panel [role='tablist'] { display: inline-flex; gap: 4px; margin-bottom: 16px; padding: 4px; background: var(--surface); border-radius: 8px; }
@@ -91,14 +89,6 @@ label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; fo
 .catalog-list button:hover:not(:disabled) { background: #ebebeb; transform: translateY(-2px); }
 .catalog-list img { object-fit: contain; width: 100%; mix-blend-mode: multiply; }
 
-/* ---------- editor: dress-up demo (shown while nothing is picked) ---------- */
-.demo { display: flex; align-items: center; gap: 20px; background: var(--surface); border-radius: 14px; padding: 14px 20px; margin-bottom: 20px; }
-.demo p { color: var(--mute); font-size: 14px; }
-.demo-canvas { position: relative; aspect-ratio: 2 / 3; height: 150px; flex: none; }
-.demo-canvas img { position: absolute; user-select: none; }
-.demo-canvas .base { inset: 0; width: 100%; height: 100%; }
-.demo-canvas .layer { opacity: 0; transform: translate(-50%, calc(-50% - 22px)); transition: opacity 0.5s var(--ease), transform 0.7s var(--ease); }
-.demo-canvas .layer.on { opacity: 1; transform: translate(-50%, -50%); }
 /* ---------- home: feed ---------- */
 .feed { padding: 32px var(--page-gutter) 80px; }
 .feed .page-head { margin-bottom: 24px; align-items: flex-end; }
@@ -110,15 +100,14 @@ label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; fo
 .sort button.link[aria-pressed='true'] { background: var(--paper); color: var(--ink); font-weight: 700; }
 
 /* ---------- outfit grid (feed, my outfits) ---------- */
-.outfit-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-@media (min-width: 700px) { .outfit-grid { grid-template-columns: repeat(3, 1fr); gap: 20px; } }
-@media (min-width: 1000px) { .outfit-grid { grid-template-columns: repeat(4, 1fr); gap: 24px; } }
+.outfit-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (min-width: 700px) { .outfit-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; } }
+@media (min-width: 1000px) { .outfit-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; } }
 /* photo first: the picture plate is the card, the text sits under it on the page itself */
 .outfit-card { position: relative; display: flex; flex-direction: column; gap: 10px; }
 .outfit-card .thumb { display: block; position: relative; padding: 12px 12px 0; background: var(--surface); border-radius: var(--radius-card); overflow: hidden; transition: box-shadow 0.3s var(--ease); }
 .outfit-card:hover .thumb { box-shadow: var(--shadow-hover); }
-.outfit-card .mannequin-canvas { background: transparent; border-radius: 0; }
-.photo-strip { display: flex; align-items: center; justify-content: center; gap: 6px; aspect-ratio: 4 / 5; padding: 12px; }
+.photo-strip { display: flex; align-items: center; justify-content: center; gap: 6px; aspect-ratio: 4 / 5; padding: 12px; overflow: hidden; }
 .photo-strip img { flex: 1 1 0; min-width: 0; max-height: 100%; object-fit: contain; mix-blend-mode: multiply; }
 .outfit-card .title { font-weight: 700; font-size: 16px; text-decoration: none; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .outfit-card .price { font-size: 16px; line-height: 1.4; font-weight: 700; margin-top: 2px; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -165,12 +154,11 @@ label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; fo
 }
 
 /* ---------- landing ---------- */
-.stage { flex: none; }
 .text-link { color: var(--ink); font-size: 15px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line); transition: text-decoration-color 0.2s; }
 .text-link:hover { text-decoration-color: var(--ink); }
 
 .hero {
-  display: grid; grid-template-columns: 0.9fr 1.1fr; align-items: center; gap: 24px; padding: 72px var(--page-gutter) 56px; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center; gap: 24px; padding: 72px var(--page-gutter) 56px;
   /* a fitting-room wall: vertical panel seams and a floor strip */
   background:
     linear-gradient(to top, rgba(0, 0, 0, 0.04) 0 48px, rgba(0, 0, 0, 0.12) 48px 49px, transparent 49px),
@@ -188,34 +176,46 @@ label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; fo
 .hero-copy p { color: var(--mute); font-size: 17px; margin: 22px 0 30px; max-width: 24em; }
 .hero-actions .btn { padding: 13px 24px; font-size: 16px; }
 .hero-actions { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
-.hero .stage { justify-self: center; }
-.hero .demo-canvas { height: clamp(380px, 64vh, 560px); }
 @media (max-width: 800px) {
-  .hero { grid-template-columns: 1fr; gap: 28px; padding: 40px 14px 40px; }
-  .hero .demo-canvas { height: min(360px, 84vw); }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 40px 14px 40px; }
 }
 
-/* hang tags: price tags on a string that swing in as each item goes on */
-.stage.with-tags { position: relative; display: flex; padding-bottom: 60px; }
-.hang-tags { list-style: none; margin: 0; padding: 0; position: relative; width: clamp(150px, 16vw, 200px); margin-left: 28px; }
-.hang-tags li {
-  position: absolute; left: 0; right: 0; transform-origin: 14px 50%;
-  display: flex; flex-direction: column; gap: 1px; padding: 8px 12px 8px 30px;
-  background: var(--kraft); color: var(--ink); font-size: 13px;
-  clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%);
-  opacity: 0; transform: rotate(-14deg) translateX(-12px);
-  transition: opacity 0.35s var(--ease), transform 0.9s var(--ease);
-}
-.hang-tags li::before { content: ''; position: absolute; left: 12px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--surface); }
-.hang-tags li.on { opacity: 1; transform: none; animation: tag-swing 1.4s var(--ease); }
-@keyframes tag-swing { 0% { transform: rotate(-14deg) translateX(-12px); } 35% { transform: rotate(5deg); } 65% { transform: rotate(-2deg); } 100% { transform: none; } }
-.hang-tags .tag-name { font-weight: 700; }
-.hang-tags .tag-price { font-size: 18px; line-height: 1.2; color: var(--sticker-on-kraft); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.hang-tags .total { background: var(--ink); color: #fff; }
-.hang-tags .total .tag-price { color: #fff; font-size: 24px; }
+/* where the hero's clothes come from: small, under the look in the bottom-right corner, just above the floor strip */
+.hero-credits { grid-column: 2; justify-self: end; text-align: right; font-size: 12px; line-height: 1.6; color: var(--mute); }
+.hero-credits p { margin: 0 0 2px; }
+.hero-credits ul { list-style: none; margin: 0; padding: 0; }
+.hero-credits .text-link { color: inherit; font-size: inherit; }
+.hero-credits .text-link:hover { color: var(--ink); }
+@media (max-width: 800px) { .hero-credits { grid-column: auto; justify-self: start; text-align: left; } }
+
+/* the look of the day: top + bottoms + shoes, which then turn into the mannequin wearing them */
+.hero-look { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; justify-self: center; width: 100%; max-width: 560px; }
+.look-pieces, .look-result { grid-area: 1 / 1; }
+.look-pieces { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 28px; transition: opacity 0.5s var(--ease), transform 0.6s var(--ease); }
+.look-pieces li { position: relative; flex: 1 1 0; min-width: 0; opacity: 0; transform: translateY(18px); transition: opacity 0.45s var(--ease), transform 0.6s var(--ease); }
+.look-pieces li.on { opacity: 1; transform: none; }
+.look-pieces .plus { position: absolute; right: 100%; top: 38%; width: 28px; text-align: center; font-size: 26px; font-weight: 300; color: var(--mute); }
+.look-pieces figure { margin: 0; }
+.look-pieces .piece-photo { position: relative; aspect-ratio: 3 / 4; }
+.look-pieces .piece-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.look-pieces figcaption { display: flex; flex-direction: column; gap: 2px; padding: 10px 2px 0; font-size: 14px; }
+.look-pieces .piece-category { color: var(--mute); font-size: 12px; }
+.look-pieces .piece-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.look-pieces .piece-price { font-variant-numeric: tabular-nums; }
+.look-result { margin: 0; text-align: center; opacity: 0; transform: scale(0.94); pointer-events: none; transition: opacity 0.7s var(--ease) 0.25s, transform 0.9s var(--ease) 0.25s; }
+.look-result .look-worn { display: block; height: clamp(340px, 60vh, 520px); width: auto; margin: 0 auto; }
+.look-result figcaption { display: flex; justify-content: center; align-items: baseline; gap: 6px 16px; flex-wrap: wrap; margin-top: 10px; font-size: 14px; color: var(--mute); }
+.look-result figcaption strong { color: var(--ink); font-size: 20px; font-variant-numeric: tabular-nums; }
+.look-result .replay { font-size: 14px; color: var(--mute); text-decoration: underline; text-underline-offset: 4px; }
+.look-result .replay:hover { color: var(--ink); }
+/* all three in: the cards draw together and fade as the dressed mannequin comes in */
+.hero-look.worn .look-pieces { opacity: 0; transform: scale(0.6); pointer-events: none; }
+.hero-look.worn .look-result { opacity: 1; transform: none; pointer-events: auto; }
 @media (max-width: 800px) {
-  .hang-tags { width: clamp(100px, 30vw, 130px); margin-left: 12px; }
-  .hang-tags li { font-size: 12px; padding-left: 26px; }
+  .look-pieces { gap: 20px; }
+  .look-pieces .plus { width: 20px; font-size: 20px; }
+  .look-pieces figcaption { font-size: 12px; }
+  .look-result .look-worn { height: min(380px, 96vw); }
 }
 
 .band { padding: 80px var(--page-gutter) 0; }
@@ -255,9 +255,6 @@ label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; fo
 .skip-link { position: absolute; left: 12px; top: -48px; z-index: 100; padding: 10px 16px; background: var(--ink); color: #fff; border-radius: 8px; text-decoration: none; transition: top 0.15s; }
 .skip-link:focus { top: 8px; }
 main:focus { outline: none; }
-
-.stage .replay { position: absolute; left: 0; bottom: 8px; font-size: 14px; color: var(--mute); text-decoration: underline; text-underline-offset: 4px; }
-.stage .replay:hover { color: var(--ink); }
 
 /* catalog: shop search link + add-by-hand form */
 .catalog-panel .shop-link { display: inline-block; margin-bottom: 12px; font-size: 14px; }

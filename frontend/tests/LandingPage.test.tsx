@@ -38,6 +38,25 @@ describe('LandingPage', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('home_hero_showsTopBottomShoes_thenTheMannequinWearingThem', async () => {
+    mockApi({ 'GET /api/outfits/public': { status: 200, body: [] } })
+    renderApp('/', false)
+
+    const pieces = await screen.findByRole('list', { name: '오늘의 조합' })
+    const labels = within(pieces)
+      .getAllByRole('listitem')
+      .map((li) => li.querySelector('.piece-category')?.textContent)
+    expect(labels).toEqual(['상의', '하의', '신발'])
+    expect(within(pieces).getByRole('img', { name: '이지스티치 다이렉션 기모 맨투맨' })).toHaveAttribute('src', '/demo/top.png')
+    expect(screen.getByTestId('hero-look')).toHaveTextContent('합계 267,650원')
+    const credits = screen.getByRole('complementary', { name: '옷 사진 출처' })
+    expect(within(credits).getByRole('link', { name: '킨치 PIMO 샌드' })).toHaveAttribute(
+      'href',
+      'https://www.musinsa.com/products/5110946',
+    )
+    expect(screen.getByRole('img', { name: /^마네킹이 입은 옷: /, hidden: true })).toHaveAttribute('src', '/look/worn.webp')
+  })
+
   it('home_createButton_asksVisitorToLogIn', async () => {
     mockApi({ 'GET /api/outfits/public': { status: 200, body: [] } })
     renderApp('/', false)

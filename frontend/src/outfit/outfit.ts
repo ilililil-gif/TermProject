@@ -1,5 +1,4 @@
 import type { Category, OutfitItem, CatalogItem } from '../api'
-import type { PlacedItem } from './mannequin'
 
 export const CATEGORY_LABEL: Record<Category, string> = { TOP: '상의', BOTTOM: '하의', SHOES: '신발' }
 
@@ -31,6 +30,12 @@ export const won = (n: number) => `${n.toLocaleString()}원`
 
 /** x, y: item center as a fraction (0..1) of the canvas; scale: 1 = default size. Same ranges the server accepts. */
 export type Placement = { x: number; y: number; scale: number }
+
+/**
+ * An item with the placement the server stores. The mannequin is no longer drawn in the editor, so new items keep the
+ * default placement.
+ */
+export type PlacedItem = { category: Category; imageUrl: string } & Placement
 
 const DEFAULTS: Record<Category, Placement> = {
   TOP: { x: 0.5, y: 0.3, scale: 1 },

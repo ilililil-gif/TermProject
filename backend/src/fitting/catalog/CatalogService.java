@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import fitting.outfit.OutfitItem.Category;
 
 /**
- * The product list of a category: the bundled example items (transparent pictures that fit on the mannequin). Other
+ * The product list of a category: the bundled example items (one Musinsa product per category, pictures under /demo/). Other
  * clothes are added in the browser from a picture address, so there is no outside shop search.
  */
 @Service

@@ -83,9 +83,9 @@ class AiPreviewControllerTest {
 
 	Outfit outfitWithDemoItems() {
 		return outfits.create(owner, new OutfitRequest("코디", List.of(
-				item(Category.SHOES, "/demo/shoes-1.png"),
-				item(Category.TOP, "/demo/top-1.png"),
-				item(Category.BOTTOM, "/demo/bottom-1.png"))));
+				item(Category.SHOES, "/demo/shoes.png"),
+				item(Category.TOP, "/demo/top.png"),
+				item(Category.BOTTOM, "/demo/bottom.png"))));
 	}
 
 	ResultActions preview(Long id, String token) throws Exception {

@@ -12,7 +12,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-/** A snapshot of the product placed on the mannequin: what it is, where the picture lives, where it sits. */
+/** A snapshot of a product in an outfit: what it is, where the picture lives and where to buy it. */
 @Entity
 @Table(name = "outfit_items")
 public class OutfitItem {
