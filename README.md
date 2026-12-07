@@ -165,7 +165,7 @@ cd backend; .\gradlew.bat test       # 122개: 인증, 코디 상태 전이, 권
 ```
 
 ```powershell
-cd frontend; npm test -- --run        # 92개: API 클라이언트, 로그인·가입, 편집·공개·좋아요·가져오기 화면, 코디 정보 목록
+cd frontend; npm test -- --run        # 94개: API 클라이언트, 로그인·가입, 편집·공개·좋아요·가져오기 화면, 코디 정보 목록
 ```
 
 ```powershell
