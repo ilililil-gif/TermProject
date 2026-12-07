@@ -6,12 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "oxlint",
+    "lint": "oxlint -c config/oxlint.json",
     "preview": "vite preview",
     "test": "vitest"
   },
   "dependencies": {
-    "@imgly/background-removal": "1.7.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"

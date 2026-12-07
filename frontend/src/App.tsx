@@ -1,16 +1,11 @@
 import { Link, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
-import { AuthProvider, useAuth } from './AuthContext'
-import RequireAuth from './RequireAuth'
-import LoginPage from './pages/LoginPage'
-import SignupPage from './pages/SignupPage'
-import MyOutfitsPage from './pages/MyOutfitsPage'
-import LandingPage from './pages/LandingPage'
-import PublicFeedPage from './pages/PublicFeedPage'
-import OutfitEditorPage from './pages/OutfitEditorPage'
-import OutfitViewPage from './pages/OutfitViewPage'
-import { draftStore } from './lib/draftStore'
-import { loginUrl } from './lib/returnTo'
-import { CATEGORIES, CATEGORY_LABEL, parseCategory } from './lib/outfitSummary'
+import { AuthProvider, useAuth, RequireAuth, loginUrl, LoginPage, SignupPage } from './user/auth'
+import { draftStore, CATEGORIES, CATEGORY_LABEL, parseCategory } from './outfit/outfit'
+import MyOutfitsPage from './outfit/MyOutfitsPage'
+import LandingPage from './LandingPage'
+import PublicFeedPage from './outfit/PublicFeedPage'
+import OutfitEditorPage from './outfit/OutfitEditorPage'
+import OutfitViewPage from './outfit/OutfitViewPage'
 
 const isAuthPage = (pathname: string) => pathname === '/login' || pathname === '/signup'
 
@@ -19,7 +14,6 @@ function CategoryStrip() {
   const location = useLocation()
   const [params] = useSearchParams()
   const onFeed = location.pathname === '/outfits'
-  const active = onFeed ? parseCategory(params.get('category')) : null
   if (!onFeed) {
     return (
       <nav className="category-strip" aria-label="둘러보기">
@@ -27,9 +21,10 @@ function CategoryStrip() {
       </nav>
     )
   }
+  const active = parseCategory(params.get('category'))
   return (
     <nav className="category-strip" aria-label="종류">
-      <Link to="/outfits" aria-current={onFeed && !active ? 'page' : undefined}>
+      <Link to="/outfits" aria-current={!active ? 'page' : undefined}>
         전체
       </Link>
       {CATEGORIES.map((c) => (

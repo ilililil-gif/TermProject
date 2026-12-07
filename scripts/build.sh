@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-STATIC="$ROOT/backend/src/main/resources/static"
+STATIC="$ROOT/backend/resources/static"
 
 cd "$ROOT/frontend"
 npm ci

@@ -1,20 +1,13 @@
-@font-face {
-  font-family: 'Pretendard';
-  font-weight: 400;
-  font-display: swap;
-  src: url('./assets/fonts/Pretendard-Regular.subset.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Pretendard';
-  font-weight: 700;
-  font-display: swap;
-  src: url('./assets/fonts/Pretendard-Bold.subset.woff2') format('woff2');
-}
+/*
+ * Only the hero heading uses a web font, cut down to the glyphs of that one line (about 3 KB). If the heading text
+ * changes, rebuild it: python -m fontTools.subset Hahmlet-Bold.ttf --text="<new heading>" --flavor=woff2
+ * --output-file=src/assets/fonts/Hahmlet-Bold.hero.woff2
+ */
 @font-face {
   font-family: 'Hahmlet';
   font-weight: 700;
   font-display: swap;
-  src: url('./assets/fonts/Hahmlet-Bold.subset.woff2') format('woff2');
+  src: url('./assets/fonts/Hahmlet-Bold.hero.woff2') format('woff2');
 }
 
 :root {
@@ -38,9 +31,9 @@
   --shadow-hover: rgba(0, 0, 0, 0.02) 0 0 0 1px, rgba(0, 0, 0, 0.04) 0 2px 6px, rgba(0, 0, 0, 0.1) 0 4px 8px;
   --header-h: 52px;
 
-  /* big titles: a heavy Korean serif; everything else Pretendard */
-  --display: 'Hahmlet', 'Pretendard', serif;
-  --sans: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  /* the hero heading: a heavy Korean serif; everything else the system's own Korean font (no download) */
+  --display: 'Hahmlet', serif;
+  --sans: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', system-ui, sans-serif;
 
   font: 15px/1.55 var(--sans);
   letter-spacing: -0.015em;

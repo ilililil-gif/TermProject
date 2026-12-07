@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: fitting
+  datasource:
+    # 개발 기본값은 파일 DB라서 서버를 껐다 켜도 계정과 코디가 남는다. 처음부터 다시 하려면 backend/data 폴더를 지운다.
+    url: ${DB_URL:jdbc:h2:file:./data/fitting}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+server:
+  port: ${PORT:8080}
+
+app:
+  jwt:
+    # 개발·테스트용 기본값. 운영(prod)에서는 JWT_SECRET 환경변수가 필수다.
+    secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret}
+    expires-minutes: ${JWT_EXPIRES_MINUTES:60}
+  gemini:
+    # 비어 있으면 AI 합성은 꺼지고(503) 화면의 버튼도 비활성화된다. 키는 Google AI Studio에서 발급(결제 설정 필요).
+    api-key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:}
+    daily-limit: ${GEMINI_DAILY_LIMIT:5}
+  image-proxy:
+    # 이미지 중계가 가져올 수 있는 호스트(하위 도메인 포함). 네이버(pstatic.net)와 무신사(image.msscdn.net) 이미지 서버.
+    allowed-host-suffixes: pstatic.net,msscdn.net
+  seed:
+    enabled: true
+    # 비어 있으면 예시 계정(user1, user2, admin)을 만들지 않는다.
+    user-password: ${SEED_USER_PASSWORD:}
+    admin-password: ${SEED_ADMIN_PASSWORD:}
