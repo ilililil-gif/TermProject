@@ -16,9 +16,9 @@
 - 상품 고르기: 무신사 예시 상품 3개(상의·하의·신발 각 1개)와, 쇼핑몰 이미지 주소를 붙여 넣어 추가하는 상품(무신사 주소면 상품 링크 자동 생성)
 - 코디 화면: "코디 정보"(고른 옷의 사진·가격·상품 링크·합계). 첫 화면에서는 예시 상품 세 벌이 하나씩 나온 뒤 그 옷을 입은 마네킹 사진으로 바뀌는 애니메이션으로 서비스를 소개
 - AI 합성(선택): 서버가 Gemini 이미지 모델을 호출해 흰 배경의 마네킹이 코디를 입은 사진을 합성. 사용자당 하루 횟수 제한, 실패해도 코디 편집은 그대로 사용
-- 코디 저장·수정·삭제(초안), 공개, 숨김, 좋아요, 가져오기, 내 코디/공개 코디 목록, 코디 보기
+- 코디 저장·수정·삭제(초안), 공개, 숨김, 다시 공개, 좋아요, 가져오기, 내 코디/공개 코디 목록, 코디 보기
 - 서버 쪽 규칙 검사: 소유자·관리자 권한, 상태 전이, 중복 좋아요, 입력 검증, 가져오기 트랜잭션
-- 자동 테스트(백엔드 122개, 프론트 94개)와 배포 후 점검 스크립트(`scripts/smoke.mjs`)
+- 자동 테스트(백엔드 127개, 프론트 95개)와 배포 후 점검 스크립트(`scripts/smoke.mjs`)
 
 **구현하지 않은 것(범위 밖)**
 
@@ -44,6 +44,7 @@ erDiagram
     bigint owner_id FK
     varchar title "<=50"
     varchar status "DRAFT | PUBLISHED | HIDDEN"
+    boolean hidden_by_admin "관리자가 숨겼는지"
     timestamp created_at }
   outfit_items { bigint id PK
     bigint outfit_id FK
@@ -78,7 +79,7 @@ stateDiagram-v2
   DRAFT --> PUBLISHED: 공개(소유자, 옷 1개 이상)
   DRAFT --> [*]: 삭제(소유자)
   PUBLISHED --> HIDDEN: 숨김(소유자 또는 관리자)
-  HIDDEN --> [*]
+  HIDDEN --> PUBLISHED: 다시 공개(소유자, 본인이 숨긴 경우만)
 ```
 
 | 상태 변경 | 주체 | 조건 | 위반 시 |
@@ -87,6 +88,7 @@ stateDiagram-v2
 | 수정·삭제 | 소유자 | 상태가 DRAFT | 소유자 아님 403, 초안 아님 409 |
 | 공개 | 소유자 | DRAFT이고 옷이 1개 이상 | 403 / 409 |
 | 숨김 | 소유자 또는 관리자 | PUBLISHED | 403 / 409 |
+| 다시 공개 | 소유자 | HIDDEN이고 관리자가 숨긴 것이 아님 | 403 / 409 |
 | 좋아요 | 로그인한 사용자 | 남의 PUBLISHED 코디, 처음 누름 | 자기 코디 403, 중복 409, 비공개 404 |
 | 가져오기 | 로그인한 사용자 | 볼 수 있는 코디 | 404 |
 | AI 합성 | 로그인한 사용자 | 볼 수 있는 코디, 옷 1개 이상, 오늘 횟수 남음, 서버에 키 있음 | 404 / 409 / 429 / 503, 외부 실패 502(횟수 차감 없음) |
@@ -100,7 +102,7 @@ stateDiagram-v2
 | `POST /api/auth/signup`, `POST /api/auth/login`, `GET /api/auth/me` | 가입, 로그인(JWT 발급), 내 정보 | 앞 둘은 불필요 |
 | `GET /api/outfits/mine`, `GET /api/outfits/public?page=` | 내 코디, 공개 코디(20개씩) | 필요 |
 | `GET/POST /api/outfits`, `PUT/DELETE /api/outfits/{id}` | 조회·생성·수정·삭제 | 필요 |
-| `POST /api/outfits/{id}/publish`, `/hide`, `/like`, `/copy` | 공개·숨김·좋아요·가져오기 | 필요 |
+| `POST /api/outfits/{id}/publish`, `/hide`, `/unhide`, `/like`, `/copy` | 공개·숨김·다시 공개·좋아요·가져오기 | 필요 |
 | `GET /api/catalog/items?category=` | 종류별 예시 상품 목록 | 필요 |
 | `GET /api/catalog/image?url=` | 쇼핑몰 그림 중계(AI 합성에 넘길 옷 사진을 서버가 안전하게 받아 옴) | 필요 |
 | `GET /api/ai/status`, `POST /api/outfits/{id}/ai-preview` | AI 합성 사용 가능 여부와 남은 횟수, AI 합성 요청 | 필요 |
@@ -127,8 +129,8 @@ stateDiagram-v2
 
 | 구분 | 개수 | 결과 |
 | --- | --- | --- |
-| 백엔드(`./gradlew test`) | 122 | 통과 (2026-12-07) |
-| 프론트(`npm test -- --run`) | 94 | 통과 (2026-12-07) |
+| 백엔드(`./gradlew test`) | 127 | 통과 (2026-12-07) |
+| 프론트(`npm test -- --run`) | 95 | 통과 (2026-12-07) |
 
 ### 4.2 시나리오 표 (`node scripts/smoke.mjs`, 단일 jar 실행 결과)
 

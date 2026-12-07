@@ -84,6 +84,12 @@ public class OutfitController {
 		return toResponse(service.hide(actor, id), actor);
 	}
 
+	@PostMapping("/{id}/unhide")
+	public OutfitResponse unhide(@PathVariable Long id) {
+		User actor = currentUser.require();
+		return toResponse(service.unhide(actor, id), actor);
+	}
+
 	@PostMapping("/{id}/like")
 	@ResponseStatus(HttpStatus.CREATED)
 	public OutfitResponse like(@PathVariable Long id) {

@@ -241,6 +241,38 @@ class OutfitServiceTest {
 		assertThatThrownBy(() -> service.hide(owner, o.getId())).isInstanceOf(InvalidStateException.class);
 	}
 
+	// ---------- unhide ----------
+
+	@Test
+	void unhide_afterOwnerHid_isPublishedAgain() {
+		Outfit o = published();
+		service.hide(owner, o.getId());
+		assertThat(service.unhide(owner, o.getId()).getStatus()).isEqualTo(OutfitStatus.PUBLISHED);
+	}
+
+	@Test
+	void unhide_afterAdminHid_throwsInvalidState_andStaysHidden() {
+		Outfit o = published();
+		service.hide(admin, o.getId());
+		assertThatThrownBy(() -> service.unhide(owner, o.getId())).isInstanceOf(InvalidStateException.class);
+		assertThat(outfits.findById(o.getId()).orElseThrow().getStatus()).isEqualTo(OutfitStatus.HIDDEN);
+	}
+
+	@Test
+	void unhide_byOtherOrAdmin_throwsForbidden() {
+		Outfit o = published();
+		service.hide(owner, o.getId());
+		assertThatThrownBy(() -> service.unhide(other, o.getId())).isInstanceOf(ForbiddenException.class);
+		assertThatThrownBy(() -> service.unhide(admin, o.getId())).isInstanceOf(ForbiddenException.class);
+		assertThat(outfits.findById(o.getId()).orElseThrow().getStatus()).isEqualTo(OutfitStatus.HIDDEN);
+	}
+
+	@Test
+	void unhide_notHidden_throwsInvalidState() {
+		Outfit o = published();
+		assertThatThrownBy(() -> service.unhide(owner, o.getId())).isInstanceOf(InvalidStateException.class);
+	}
+
 	// ---------- delete ----------
 
 	@Test

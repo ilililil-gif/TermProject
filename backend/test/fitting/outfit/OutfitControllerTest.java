@@ -194,6 +194,22 @@ class OutfitControllerTest {
 	}
 
 	@Test
+	void ownerCanUnhideOwnHide_butNotAdminHide() throws Exception {
+		long mine = createPublished(ownerToken, "내가 숨긴 코디");
+		send(post("/api/outfits/" + mine + "/hide"), ownerToken, null)
+				.andExpect(jsonPath("$.hiddenByAdmin").value(false));
+		send(post("/api/outfits/" + mine + "/unhide"), ownerToken, null)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("PUBLISHED"));
+
+		long moderated = createPublished(ownerToken, "관리자가 숨긴 코디");
+		send(post("/api/outfits/" + moderated + "/hide"), adminToken, null)
+				.andExpect(jsonPath("$.hiddenByAdmin").value(true));
+		send(post("/api/outfits/" + moderated + "/unhide"), ownerToken, null).andExpect(status().isConflict());
+		assertThat(outfits.findById(moderated).orElseThrow().getStatus()).isEqualTo(OutfitStatus.HIDDEN);
+	}
+
+	@Test
 	void otherUserCannotHide_returns403() throws Exception {
 		long id = createPublished(ownerToken, "공개 코디");
 

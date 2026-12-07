@@ -61,7 +61,7 @@ export default function MyOutfitsPage() {
               </Link>
               <div className="byline">
                 <span className="status" data-status={o.status}>
-                  {STATUS_LABEL[o.status]}
+                  {o.status === 'HIDDEN' && o.hiddenByAdmin ? '관리자가 숨김' : STATUS_LABEL[o.status]}
                 </span>{' '}
                 <span>♥ {o.likeCount}</span>
               </div>
@@ -78,6 +78,9 @@ export default function MyOutfitsPage() {
               )}
               {o.status === 'PUBLISHED' && (
                 <button onClick={() => void run(() => api(`/api/outfits/${o.id}/hide`, { method: 'POST' }))}>숨김</button>
+              )}
+              {o.status === 'HIDDEN' && !o.hiddenByAdmin && (
+                <button onClick={() => void run(() => api(`/api/outfits/${o.id}/unhide`, { method: 'POST' }))}>다시 공개</button>
               )}
             </div>
           </li>

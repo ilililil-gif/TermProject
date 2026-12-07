@@ -42,6 +42,10 @@ public class Outfit {
 	@Column(nullable = false, length = 10)
 	private OutfitStatus status;
 
+	// Set when someone other than the owner (an admin) hides the outfit: the owner may not undo that.
+	// Nullable so the column can be added to an existing table; null means "not hidden by an admin".
+	private Boolean hiddenByAdmin;
+
 	@Column(nullable = false)
 	private Instant createdAt;
 
@@ -82,11 +86,27 @@ public class Outfit {
 		status = OutfitStatus.PUBLISHED;
 	}
 
-	public void hide() {
+	public void hide(boolean byAdmin) {
 		if (status != OutfitStatus.PUBLISHED) {
 			throw new InvalidStateException("공개된 코디만 숨길 수 있습니다.");
 		}
 		status = OutfitStatus.HIDDEN;
+		hiddenByAdmin = byAdmin;
+	}
+
+	public void unhide() {
+		if (status != OutfitStatus.HIDDEN) {
+			throw new InvalidStateException("숨긴 코디만 다시 공개할 수 있습니다.");
+		}
+		if (isHiddenByAdmin()) {
+			throw new InvalidStateException("관리자가 숨긴 코디는 다시 공개할 수 없습니다.");
+		}
+		status = OutfitStatus.PUBLISHED;
+		hiddenByAdmin = null;
+	}
+
+	public boolean isHiddenByAdmin() {
+		return Boolean.TRUE.equals(hiddenByAdmin);
 	}
 
 	public void rename(String newTitle) {
@@ -125,7 +145,7 @@ public class Outfit {
 		return items;
 	}
 
-	/** DRAFT -> PUBLISHED -> HIDDEN. HIDDEN is final. */
+	/** DRAFT -> PUBLISHED <-> HIDDEN. Only the owner can go back to PUBLISHED, and only if they hid it themselves. */
 	public enum OutfitStatus {
 		DRAFT, PUBLISHED, HIDDEN
 	}

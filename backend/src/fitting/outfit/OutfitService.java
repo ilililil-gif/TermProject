@@ -85,10 +85,18 @@ public class OutfitService {
 
 	public Outfit hide(User actor, Long id) {
 		Outfit outfit = load(id);
-		if (!isOwner(actor, outfit) && actor.getRole() != Role.ADMIN) {
+		boolean owner = isOwner(actor, outfit);
+		if (!owner && actor.getRole() != Role.ADMIN) {
 			throw new ForbiddenException("작성자 또는 관리자만 숨길 수 있습니다.");
 		}
-		outfit.hide();
+		outfit.hide(!owner);
+		return outfit;
+	}
+
+	public Outfit unhide(User actor, Long id) {
+		Outfit outfit = load(id);
+		requireOwner(actor, outfit, "본인의 코디만 다시 공개할 수 있습니다.");
+		outfit.unhide();
 		return outfit;
 	}
 

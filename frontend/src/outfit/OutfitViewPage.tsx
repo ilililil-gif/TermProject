@@ -83,6 +83,15 @@ export default function OutfitViewPage() {
                   숨김
                 </button>
               )}
+              {mine && outfit.status === 'HIDDEN' && !outfit.hiddenByAdmin && (
+                <button
+                  onClick={() =>
+                    void act(async () => setOutfit(await api<Outfit>(`/api/outfits/${outfit.id}/unhide`, { method: 'POST' })))
+                  }
+                >
+                  다시 공개
+                </button>
+              )}
             </div>
             {user && <AiPreviewPanel outfitId={outfit.id} />}
           </div>

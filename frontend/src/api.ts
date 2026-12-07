@@ -34,6 +34,8 @@ export interface Outfit {
   items: OutfitItem[]
   likeCount: number
   likedByMe: boolean
+  /** True when an admin hid it: the owner cannot publish it again. */
+  hiddenByAdmin: boolean
   createdAt: string
 }
 

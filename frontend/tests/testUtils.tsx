@@ -41,6 +41,7 @@ export function outfit(over: Record<string, unknown> = {}) {
     items: [] as unknown[],
     likeCount: 0,
     likedByMe: false,
+    hiddenByAdmin: false,
     createdAt: '2026-12-05T00:00:00Z',
     ...over,
   }

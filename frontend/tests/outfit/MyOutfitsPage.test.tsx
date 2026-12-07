@@ -16,6 +16,7 @@ describe('MyOutfitsPage', () => {
           outfit({ id: 1, title: '초안A', status: 'DRAFT' }),
           outfit({ id: 2, title: '공개B', status: 'PUBLISHED' }),
           outfit({ id: 3, title: '숨김C', status: 'HIDDEN' }),
+          outfit({ id: 4, title: '관리자숨김D', status: 'HIDDEN', hiddenByAdmin: true }),
         ],
       },
     })
@@ -31,8 +32,28 @@ describe('MyOutfitsPage', () => {
     expect(published.queryByRole('link', { name: '수정' })).toBeNull()
 
     const hidden = within(screen.getByTestId('outfit-3'))
-    expect(hidden.queryAllByRole('button')).toHaveLength(0)
+    expect(hidden.getByRole('button', { name: '다시 공개' })).toBeInTheDocument()
     expect(hidden.queryByRole('link', { name: '수정' })).toBeNull()
+
+    const moderated = within(screen.getByTestId('outfit-4'))
+    expect(moderated.queryAllByRole('button')).toHaveLength(0)
+    expect(moderated.getByText('관리자가 숨김')).toBeInTheDocument()
+  })
+
+  it('myOutfits_unhide_callsApiAndShowsPublished', async () => {
+    let list = [outfit({ id: 3, title: '숨김C', status: 'HIDDEN' })]
+    const api = mockApi({
+      'GET /api/auth/me': { status: 200, body: me },
+      'GET /api/outfits/mine': () => ({ status: 200, body: list }),
+      'POST /api/outfits/3/unhide': () => {
+        list = [outfit({ id: 3, title: '숨김C', status: 'PUBLISHED' })]
+        return { status: 200, body: list[0] }
+      },
+    })
+    renderApp('/mine')
+    await userEvent.click(await screen.findByRole('button', { name: '다시 공개' }))
+    await waitFor(() => expect(api.called('POST /api/outfits/3/unhide')).toHaveLength(1))
+    expect(await screen.findByRole('button', { name: '숨김' })).toBeInTheDocument()
   })
 
   it('myOutfits_deleteConfirm_callsApi', async () => {
