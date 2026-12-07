@@ -42,9 +42,6 @@ export default function MyOutfitsPage() {
     <section data-testid="page-mine">
       <div className="page-head">
         <h2>내 코디</h2>
-        <Link to="/editor" className="btn primary">
-          코디 만들기
-        </Link>
       </div>
       {error && <p role="alert">{error}</p>}
       {outfits === null && <p className="empty">불러오는 중…</p>}
@@ -73,7 +70,6 @@ export default function MyOutfitsPage() {
                     수정
                   </Link>
                   <button onClick={() => void run(() => api(`/api/outfits/${o.id}/publish`, { method: 'POST' }))}>공개</button>
-                  <button onClick={() => remove(o)}>삭제</button>
                 </>
               )}
               {o.status === 'PUBLISHED' && (
@@ -82,6 +78,8 @@ export default function MyOutfitsPage() {
               {o.status === 'HIDDEN' && !o.hiddenByAdmin && (
                 <button onClick={() => void run(() => api(`/api/outfits/${o.id}/unhide`, { method: 'POST' }))}>다시 공개</button>
               )}
+              {/* Same rule as the server: anything but a published outfit can be deleted. */}
+              {o.status !== 'PUBLISHED' && <button onClick={() => remove(o)}>삭제</button>}
             </div>
           </li>
         ))}

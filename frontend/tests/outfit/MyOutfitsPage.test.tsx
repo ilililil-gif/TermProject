@@ -35,9 +35,23 @@ describe('MyOutfitsPage', () => {
     expect(hidden.getByRole('button', { name: '다시 공개' })).toBeInTheDocument()
     expect(hidden.queryByRole('link', { name: '수정' })).toBeNull()
 
+    expect(hidden.getByRole('button', { name: '삭제' })).toBeInTheDocument()
+
     const moderated = within(screen.getByTestId('outfit-4'))
-    expect(moderated.queryAllByRole('button')).toHaveLength(0)
+    expect(moderated.queryByRole('button', { name: '다시 공개' })).toBeNull()
+    expect(moderated.getByRole('button', { name: '삭제' })).toBeInTheDocument()
     expect(moderated.getByText('관리자가 숨김')).toBeInTheDocument()
+  })
+
+  it('myOutfits_hasNoSecondCreateButton', async () => {
+    mockApi({
+      'GET /api/auth/me': { status: 200, body: me },
+      'GET /api/outfits/mine': { status: 200, body: [] },
+    })
+    renderApp('/mine')
+    const page = within(await screen.findByTestId('page-mine'))
+    expect(page.queryByRole('link', { name: '코디 만들기' })).toBeNull()
+    expect(screen.getAllByRole('link', { name: '코디 만들기' })).toHaveLength(1)
   })
 
   it('myOutfits_unhide_callsApiAndShowsPublished', async () => {

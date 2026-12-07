@@ -37,6 +37,8 @@ class OutfitServiceTest {
 	@Autowired
 	UserRepository users;
 	@Autowired
+	OutfitLikeRepository likes;
+	@Autowired
 	DatabaseCleaner cleaner;
 
 	User owner;
@@ -290,10 +292,22 @@ class OutfitServiceTest {
 	}
 
 	@Test
-	void delete_hidden_throwsInvalidState() {
+	void delete_hidden_removesOutfitAndItsLikes() {
 		Outfit o = published();
+		service.like(other, o.getId());
 		service.hide(owner, o.getId());
-		assertThatThrownBy(() -> service.delete(owner, o.getId())).isInstanceOf(InvalidStateException.class);
+		service.delete(owner, o.getId());
+		outfits.flush(); // make the database check foreign keys now
+		assertThat(outfits.findById(o.getId())).isEmpty();
+		assertThat(likes.countByOutfitId(o.getId())).isZero();
+	}
+
+	@Test
+	void delete_hiddenByAdmin_isAllowedForOwner() {
+		Outfit o = published();
+		service.hide(admin, o.getId());
+		service.delete(owner, o.getId());
+		assertThat(outfits.findById(o.getId())).isEmpty();
 	}
 
 	@Test

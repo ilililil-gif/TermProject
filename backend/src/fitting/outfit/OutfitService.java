@@ -73,6 +73,8 @@ public class OutfitService {
 		Outfit outfit = load(id);
 		requireOwner(actor, outfit, "본인의 코디만 삭제할 수 있습니다.");
 		outfit.assertDeletable();
+		// Same transaction: if deleting the outfit fails, its likes come back too.
+		likes.deleteByOutfitId(outfit.getId());
 		outfits.delete(outfit);
 	}
 

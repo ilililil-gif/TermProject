@@ -70,9 +70,10 @@ public class Outfit {
 		}
 	}
 
+	/** A published outfit is being looked at by others, so it has to be hidden before it can go away. */
 	public void assertDeletable() {
-		if (status != OutfitStatus.DRAFT) {
-			throw new InvalidStateException("작성중인 코디만 삭제할 수 있습니다. 공개된 코디는 숨김으로 처리하세요.");
+		if (status == OutfitStatus.PUBLISHED) {
+			throw new InvalidStateException("공개 중인 코디는 삭제할 수 없습니다. 먼저 숨긴 뒤 삭제하세요.");
 		}
 	}
 
