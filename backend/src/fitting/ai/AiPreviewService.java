@@ -8,6 +8,8 @@ import java.util.Base64;
 import java.util.Comparator;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
@@ -34,6 +36,8 @@ import fitting.ai.GeminiImageClient.GeminiProperties;
  */
 @Service
 public class AiPreviewService {
+
+	private static final Logger log = LoggerFactory.getLogger(AiPreviewService.class);
 
 	static final String PROMPT = "Create one realistic, full-body, front-facing product photo of a single plain white "
 			+ "faceless store mannequin (not a person: no face, no hair, no skin) standing upright. The background must "
@@ -78,6 +82,7 @@ public class AiPreviewService {
 			throw new QuotaExceededException("오늘의 AI 합성 횟수(" + limit + "회)를 모두 사용했습니다.");
 		}
 
+		log.info("AI preview started: outfit={} items={}", outfitId, outfit.getItems().size());
 		List<GeminiImageClient.InputImage> images = outfit.getItems().stream()
 				.sorted(Comparator.comparing(OutfitItem::getCategory)).map(this::load).toList();
 		GeminiImageClient.GeneratedImage generated = gemini.generate(PROMPT, images);

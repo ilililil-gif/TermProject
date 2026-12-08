@@ -8,11 +8,15 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import fitting.common.ApiException.UpstreamException;
 
 @Component
 public class JdkImageFetcher implements ImageFetcher {
+
+	private static final Logger log = LoggerFactory.getLogger(JdkImageFetcher.class);
 
 	// Redirects are never followed: a redirect could lead from an allowed host to an internal address.
 	private final HttpClient client = HttpClient.newBuilder()
@@ -33,6 +37,7 @@ public class JdkImageFetcher implements ImageFetcher {
 			Thread.currentThread().interrupt();
 			throw new UpstreamException("이미지를 가져오는 중 중단되었습니다.");
 		} catch (IOException e) {
+			log.warn("Image fetch failed: host={} error={}", uri.getHost(), e.toString());
 			throw new UpstreamException("이미지를 가져오지 못했습니다.");
 		}
 	}

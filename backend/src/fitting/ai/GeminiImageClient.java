@@ -75,6 +75,8 @@ public class GeminiImageClient {
 				"generationConfig", Map.of("responseModalities", List.of("TEXT", "IMAGE")));
 
 		Response response;
+		long started = System.currentTimeMillis();
+		log.info("Gemini request sent: model={} images={}", properties.model(), images.size());
 		try {
 			response = client.post()
 					.uri("/v1/models/{model}:generateContent", properties.model())
@@ -82,6 +84,7 @@ public class GeminiImageClient {
 					.body(body)
 					.retrieve()
 					.body(Response.class);
+			log.info("Gemini answered in {} ms", System.currentTimeMillis() - started);
 		} catch (RestClientResponseException e) {
 			// The reason (quota, billing, bad model name) is only in Google's body; keep it in the server log, never in the response.
 			log.warn("Gemini request failed: status={} body={}", e.getStatusCode().value(), e.getResponseBodyAsString());
@@ -92,6 +95,8 @@ public class GeminiImageClient {
 		} catch (ResourceAccessException e) {
 			throw new UpstreamException("AI 서비스가 응답하지 않습니다. 잠시 후 다시 시도해 주세요.");
 		} catch (RuntimeException e) {
+			// The key travels only in the request header, so the exception (about the request or Google's answer) cannot hold it.
+			log.warn("Gemini response could not be handled", e);
 			throw new UpstreamException("AI 서비스의 응답을 처리하지 못했습니다.");
 		}
 		return extractImage(response);
