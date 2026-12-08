@@ -78,7 +78,7 @@ docs/       설계 문서, 구현 계획, 보고서, 시연 대본
 ```powershell
 # 터미널 1: 백엔드 (두 비밀번호를 주면 user1·user2·admin 예시 계정이 만들어짐)
 cd backend
-$env:SEED_USER_PASSWORD='demo-pass-1234'; $env:SEED_ADMIN_PASSWORD='admin-pass-1234'
+$env:SEED_USER_PASSWORD='<사용자 비밀번호>'; $env:SEED_ADMIN_PASSWORD='<관리자 비밀번호>'
 .\gradlew.bat bootRun
 ```
 
@@ -94,7 +94,7 @@ npm run dev
 ```bash
 # 터미널 1: 백엔드
 cd backend
-SEED_USER_PASSWORD=demo-pass-1234 SEED_ADMIN_PASSWORD=admin-pass-1234 ./gradlew bootRun
+SEED_USER_PASSWORD='<사용자 비밀번호>' SEED_ADMIN_PASSWORD='<관리자 비밀번호>' ./gradlew bootRun
 ```
 
 ```bash
@@ -104,7 +104,7 @@ npm install
 npm run dev
 ```
 
-- 로그인: `user1` / `demo-pass-1234` (관리자는 `admin` / `admin-pass-1234`). 위 비밀번호는 로컬 예시이며, 배포 때는 다른 값을 씁니다.
+- 로그인: `user1` / `<사용자 비밀번호>` (관리자는 `admin` / `<관리자 비밀번호>`). 비밀번호는 위에서 서버를 켤 때 직접 정한 값입니다. 저장소에는 적지 않고, 배포 때는 로컬과 다른 값을 씁니다.
 - AI 합성까지 켜려면 백엔드를 켜기 전에 같은 터미널에서 `$env:GEMINI_API_KEY='<내 키>'`(macOS/Linux는 `export GEMINI_API_KEY=<내 키>`)를 넣습니다. 키는 저장소나 채팅에 붙여 넣지 않습니다.
 - 끄기: 각 터미널에서 `Ctrl + C`. 코드를 바꾼 뒤 백엔드는 다시 켜야 반영되고, 프론트는 저장하면 바로 반영됩니다.
 - DB를 처음 상태로 되돌리기: 백엔드를 끄고 `backend/data` 폴더를 지운 뒤 다시 켭니다.
@@ -118,7 +118,7 @@ bash scripts/build.sh
 ```
 
 ```powershell
-$env:SEED_USER_PASSWORD='demo-pass-1234'; $env:SEED_ADMIN_PASSWORD='admin-pass-1234'
+$env:SEED_USER_PASSWORD='<사용자 비밀번호>'; $env:SEED_ADMIN_PASSWORD='<관리자 비밀번호>'
 java -jar backend/build/libs/backend-0.0.1-SNAPSHOT.jar
 ```
 
@@ -187,7 +187,7 @@ cd frontend && npm test -- --run
 서버가 켜져 있을 때 주요 규칙 19개를 한 번에 점검합니다(예시 계정 비밀번호 필요).
 
 ```bash
-node scripts/smoke.mjs http://localhost:8080 demo-pass-1234 admin-pass-1234
+node scripts/smoke.mjs http://localhost:8080 '<사용자 비밀번호>' '<관리자 비밀번호>'
 ```
 
 ## AI 합성 켜기
