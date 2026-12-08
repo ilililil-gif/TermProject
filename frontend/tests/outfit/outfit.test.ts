@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { loadCustomItems, buildCustomItem, musinsaProductLink, musinsaSearchUrl, defaultPlacement } from '../../src/outfit/outfit'
+import { loadCustomItems, buildCustomItem, musinsaProductLink, musinsaSearchUrl, defaultPlacement, madeOn } from '../../src/outfit/outfit'
 
 describe('customItem', () => {
   it('loadCustomItems_skipsMalformedEntries', () => {
@@ -9,16 +9,18 @@ describe('customItem', () => {
     localStorage.clear()
   })
 
-  const ok = { title: ' 검정 후드 ', price: '39,900원', imageUrl: 'https://shopping-phinf.pstatic.net/a.jpg', linkUrl: '' }
+  const ok = { title: ' 검정 후드 ', price: '39,900원', imageUrl: 'https://shopping-phinf.pstatic.net/a.jpg', linkUrl: 'https://shop.example/p/0' }
 
   describe('buildCustomItem', () => {
     it('validInput_buildsItem_withCleanedValues', () => {
       const r = buildCustomItem('TOP', ok)
-      expect(r).toMatchObject({ item: { category: 'TOP', title: '검정 후드', price: 39900, linkUrl: null, source: 'custom' } })
+      expect(r).toMatchObject({ item: { category: 'TOP', title: '검정 후드', price: 39900, linkUrl: 'https://shop.example/p/0', source: 'custom' } })
     })
 
-    it('emptyPrice_isNull', () => {
-      expect(buildCustomItem('TOP', { ...ok, price: '' })).toMatchObject({ item: { price: null } })
+    it('namePriceAndLink_areRequired', () => {
+      expect(buildCustomItem('TOP', { ...ok, title: '  ' })).toEqual({ error: '상품명을 입력해 주세요' })
+      expect(buildCustomItem('TOP', { ...ok, price: '' })).toEqual({ error: '가격을 입력해 주세요' })
+      expect(buildCustomItem('TOP', { ...ok, linkUrl: '' })).toEqual({ error: '상품 링크를 입력해 주세요' })
     })
 
     it('nonHttpsImage_isRefused', () => {
@@ -26,7 +28,7 @@ describe('customItem', () => {
       expect(buildCustomItem('TOP', { ...ok, imageUrl: 'javascript:alert(1)' })).toHaveProperty('error')
     })
 
-    it('nonHttpsLink_isRefused_butBlankLinkIsAllowed', () => {
+    it('nonHttpsLink_isRefused', () => {
       expect(buildCustomItem('TOP', { ...ok, linkUrl: 'http://shop.com' })).toHaveProperty('error')
       expect(buildCustomItem('TOP', { ...ok, linkUrl: 'https://shop.com/p/1' })).toMatchObject({
         item: { linkUrl: 'https://shop.com/p/1' },
@@ -37,12 +39,6 @@ describe('customItem', () => {
       expect(buildCustomItem('TOP', { ...ok, price: '-5' })).toHaveProperty('error')
       expect(buildCustomItem('TOP', { ...ok, price: '1.5' })).toHaveProperty('error')
       expect(buildCustomItem('TOP', { ...ok, title: 'a'.repeat(201) })).toHaveProperty('error')
-    })
-  })
-
-  describe('buildCustomItem: blank name', () => {
-    it('blankTitle_getsCategoryName', () => {
-      expect(buildCustomItem('SHOES', { ...ok, title: '  ' })).toMatchObject({ item: { title: '신발 상품' } })
     })
   })
 
@@ -68,7 +64,7 @@ describe('customItem', () => {
     })
 
     it('fillsTheLink_onlyWhenNoneWasTyped', () => {
-      const auto = buildCustomItem('TOP', { ...ok, imageUrl: picture })
+      const auto = buildCustomItem('TOP', { ...ok, imageUrl: picture, linkUrl: '' })
       expect('item' in auto && auto.item.linkUrl).toBe('https://www.musinsa.com/products/7345526')
       const typed = buildCustomItem('TOP', { ...ok, imageUrl: picture, linkUrl: 'https://shop.example/p/1' })
       expect('item' in typed && typed.item.linkUrl).toBe('https://shop.example/p/1')
@@ -91,5 +87,18 @@ describe('outfitItems', () => {
         expect(p.y).toBeLessThanOrEqual(1)
       }
     })
+  })
+})
+
+describe('madeOn', () => {
+  it('madeOn_formatsTheLocalDay_withZeroPadding', () => {
+    // built from local parts, so the expected day is the same in any time zone
+    expect(madeOn(new Date(2026, 0, 5, 9, 30).toISOString())).toBe('2026.01.05')
+    expect(madeOn(new Date(2026, 11, 31, 23, 59).toISOString())).toBe('2026.12.31')
+  })
+
+  it('madeOn_notADate_isEmpty', () => {
+    expect(madeOn('')).toBe('')
+    expect(madeOn('yesterday')).toBe('')
   })
 })

@@ -104,9 +104,9 @@ class OutfitServiceTest {
 	void create_titleBlankOrOver50_throwsValidation() {
 		assertThatThrownBy(() -> service.create(owner, request("  ", item(Category.TOP))))
 				.isInstanceOf(ValidationException.class);
-		assertThatThrownBy(() -> service.create(owner, request("가".repeat(51), item(Category.TOP))))
+		assertThatThrownBy(() -> service.create(owner, request("가".repeat(21), item(Category.TOP))))
 				.isInstanceOf(ValidationException.class);
-		assertThat(service.create(owner, request("가".repeat(50), item(Category.TOP))).getId()).isNotNull();
+		assertThat(service.create(owner, request("가".repeat(20), item(Category.TOP))).getId()).isNotNull();
 	}
 
 	@Test
@@ -273,6 +273,13 @@ class OutfitServiceTest {
 	void unhide_notHidden_throwsInvalidState() {
 		Outfit o = published();
 		assertThatThrownBy(() -> service.unhide(owner, o.getId())).isInstanceOf(InvalidStateException.class);
+	}
+
+	@Test
+	void unhide_afterSavingAsPrivate_isPublished() {
+		Outfit o = draft();
+		service.keepPrivate(owner, o.getId());
+		assertThat(service.unhide(owner, o.getId()).getStatus()).isEqualTo(OutfitStatus.PUBLISHED);
 	}
 
 	// ---------- delete ----------

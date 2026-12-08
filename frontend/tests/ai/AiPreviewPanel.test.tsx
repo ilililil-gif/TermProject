@@ -126,4 +126,80 @@ describe('AiPreviewPanel', () => {
     second.rerender(<AiPreviewPanel outfitId={1} savedVersion={2} />)
     expect(screen.queryByAltText('AI 합성 결과')).toBeNull()
   })
+
+  const picture = { status: 200, body: { mimeType: 'image/png', imageBase64: 'AAEC', remainingToday: 2 } }
+  const noBody = { height: null, weight: null, shoulder: null, waist: null, hip: null, leg: null }
+  const bodies = {
+    status: 200,
+    body: [
+      { id: 3, name: '엄마', body: { ...noBody, height: 160 } },
+      { id: 4, name: '빈 체형', body: noBody },
+    ],
+  }
+  const choice = () => screen.getByRole('combobox', { name: '입혀 볼 모습' })
+  const chooseMom = async () => {
+    await screen.findByRole('option', { name: '엄마 체형' })
+    await userEvent.selectOptions(choice(), '3')
+  }
+
+  async function confirmAndMake() {
+    await userEvent.click(screen.getByRole('button', { name: /합성 미리보기|다시 합성하기/ }))
+    await userEvent.click(screen.getByRole('button', { name: '합성하기' }))
+  }
+
+  it('bodyChoice_startsWithTheMannequin_andSendsNothingAboutABody', async () => {
+    const api = mockApi({ 'GET /api/ai/status': status(), 'GET /api/auth/me/bodies': bodies, 'POST /api/outfits/1/ai-preview': picture })
+    render(<AiPreviewPanel outfitId={1} />)
+    await screen.findByRole('option', { name: '엄마 체형' })
+    expect(choice()).toHaveValue('')
+    // a body with nothing in it cannot be drawn, so it is not offered
+    expect(screen.queryByRole('option', { name: '빈 체형 체형' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'AI 합성 미리보기' }))
+    expect(screen.queryByText(/Google/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: '합성하기' }))
+    expect(await screen.findByAltText('AI 합성 결과')).toBeInTheDocument()
+    expect(api.bodyOf('POST /api/outfits/1/ai-preview')).toEqual({})
+  })
+
+  it('bodyChoice_picked_warnsAboutGoogle_sendsIdAndColor_andKeepsItsOwnPicture', async () => {
+    const api = mockApi({ 'GET /api/ai/status': status(), 'GET /api/auth/me/bodies': bodies, 'POST /api/outfits/1/ai-preview': picture })
+    render(<AiPreviewPanel outfitId={1} />)
+    await chooseMom()
+    await userEvent.click(screen.getByRole('radio', { name: '검정' }))
+    await userEvent.click(screen.getByRole('button', { name: 'AI 합성 미리보기' }))
+    expect(screen.getByText(/‘엄마’ 체형의 치수/)).toHaveTextContent('Google')
+    await userEvent.click(screen.getByRole('button', { name: '합성하기' }))
+    expect(await screen.findByAltText('AI 합성 결과')).toBeInTheDocument()
+    expect(api.bodyOf('POST /api/outfits/1/ai-preview')).toEqual({ bodyId: 3, color: 'black' })
+    // this server answer says nothing was kept
+    expect(screen.queryByRole('status')).toBeNull()
+
+    // the mannequin picture is a different one, and has not been made
+    await userEvent.selectOptions(choice(), '')
+    expect(screen.queryByAltText('AI 합성 결과')).toBeNull()
+    await confirmAndMake()
+    expect(api.called('POST /api/outfits/1/ai-preview')).toHaveLength(2)
+  })
+
+  it('keptPicture_isAnnounced_withALinkToThePictures', async () => {
+    mockApi({
+      'GET /api/ai/status': status(),
+      'GET /api/auth/me/bodies': bodies,
+      'POST /api/outfits/1/ai-preview': { status: 200, body: { ...picture.body, saved: true } },
+    })
+    render(<AiPreviewPanel outfitId={1} />)
+    await chooseMom()
+    await userEvent.click(screen.getByRole('button', { name: 'AI 합성 미리보기' }))
+    expect(screen.getByText(/나만 볼 수 있습니다/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '합성하기' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('착용 사진에 저장했습니다')
+    expect(screen.getByRole('link', { name: '보러 가기' })).toHaveAttribute('href', '/pictures')
+  })
+
+  it('bodyChoice_withoutSavedBodies_offersOnlyTheMannequin', async () => {
+    mockApi({ 'GET /api/ai/status': status(), 'GET /api/auth/me/bodies': { status: 200, body: [] } })
+    render(<AiPreviewPanel outfitId={1} />)
+    expect(await screen.findByText(/내 정보에서 체형을 저장하면/)).toBeInTheDocument()
+    expect(screen.getAllByRole('option')).toHaveLength(1)
+  })
 })

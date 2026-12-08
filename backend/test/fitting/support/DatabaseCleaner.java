@@ -3,9 +3,12 @@ package fitting.support;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import fitting.ai.AiPictureRepository;
 import fitting.ai.AiPreviewRepository;
 import fitting.outfit.OutfitLikeRepository;
 import fitting.outfit.OutfitRepository;
+import fitting.user.BodyFigureRepository;
+import fitting.user.BodyProfileRepository;
 import fitting.user.UserRepository;
 
 /**
@@ -23,11 +26,22 @@ public class DatabaseCleaner {
 	OutfitRepository outfits;
 	@Autowired
 	UserRepository users;
+	@Autowired
+	BodyProfileRepository bodies;
+
+	@Autowired
+	AiPictureRepository aiPictures;
+
+	@Autowired
+	BodyFigureRepository figures;
 
 	public void clear() {
+		figures.deleteAll();
+		aiPictures.deleteAll();
 		aiPreviews.deleteAll();
 		likes.deleteAll();
 		outfits.deleteAll();
+		bodies.deleteAll();
 		users.deleteAll();
 	}
 }

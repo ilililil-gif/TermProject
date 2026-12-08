@@ -3,7 +3,9 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api, apiPublic, messageOf, type Outfit } from '../api'
 import { useAuth, useLoginGate } from '../user/auth'
 import AiPreviewPanel from '../ai/AiPreviewPanel'
-import { OutfitInfo, OutfitThumb } from './outfitViews'
+import { MadeOn, OutfitInfo, OutfitThumb, OwnerLink } from './outfitViews'
+import { Tags } from './tags'
+import TagEditor from './TagEditor'
 
 export default function OutfitViewPage() {
   const { id } = useParams()
@@ -48,18 +50,26 @@ export default function OutfitViewPage() {
           <div>
             <h2>{outfit.title}</h2>
             <p className="byline">
-              by {outfit.ownerName} · <span>♥ {outfit.likeCount}</span>
+              by <OwnerLink outfit={outfit} /> · <span>♥ {outfit.likeCount}</span> · <MadeOn createdAt={outfit.createdAt} label />
             </p>
-            <OutfitInfo items={outfit.items} />
+            {mine ? (
+              <TagEditor key={outfit.id} outfit={outfit} onSaved={setOutfit} />
+            ) : (
+              <Tags genders={outfit.genders} seasons={outfit.seasons} styles={outfit.styles} />
+            )}
+            <OutfitInfo items={outfit.items} showFree />
             <div className="buttons">
               {!mine && outfit.status === 'PUBLISHED' && (
                 <button
+                  aria-pressed={outfit.likedByMe}
                   onClick={() =>
                     requireLogin() &&
-                    void act(async () => setOutfit(await api<Outfit>(`/api/outfits/${outfit.id}/like`, { method: 'POST' })))
+                    void act(async () =>
+                      setOutfit(await api<Outfit>(`/api/outfits/${outfit.id}/like`, { method: outfit.likedByMe ? 'DELETE' : 'POST' })),
+                    )
                   }
                 >
-                  좋아요
+                  {outfit.likedByMe ? '좋아요 취소' : '좋아요'}
                 </button>
               )}
               <button
@@ -80,7 +90,7 @@ export default function OutfitViewPage() {
                     void act(async () => setOutfit(await api<Outfit>(`/api/outfits/${outfit.id}/hide`, { method: 'POST' })))
                   }
                 >
-                  숨김
+                  {mine ? '비공개' : '숨김'}
                 </button>
               )}
               {mine && outfit.status === 'HIDDEN' && !outfit.hiddenByAdmin && (
@@ -89,7 +99,7 @@ export default function OutfitViewPage() {
                     void act(async () => setOutfit(await api<Outfit>(`/api/outfits/${outfit.id}/unhide`, { method: 'POST' })))
                   }
                 >
-                  다시 공개
+                  공개
                 </button>
               )}
             </div>

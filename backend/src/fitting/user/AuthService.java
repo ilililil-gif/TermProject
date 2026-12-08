@@ -1,7 +1,9 @@
 package fitting.user;
 
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,6 +22,10 @@ import fitting.user.User.Role;
 public class AuthService {
 
 	private static final String DUPLICATE_MESSAGE = "이미 사용 중인 아이디입니다.";
+
+	private static final String DUPLICATE_NICKNAME_MESSAGE = "이미 사용 중인 닉네임입니다.";
+	// Letters and digits only: no special characters, spaces, emoji or invisible characters, so two nicknames that look the same are the same.
+	private static final Pattern NICKNAME = Pattern.compile("[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9]{2,10}");
 
 	private final UserRepository users;
 	private final PasswordEncoder encoder;
@@ -41,12 +47,40 @@ public class AuthService {
 		if (users.existsByUsername(username)) {
 			throw new DuplicateException(DUPLICATE_MESSAGE);
 		}
-		try {
-			return users.saveAndFlush(new User(username, encoder.encode(request.password()), Role.USER));
-		} catch (DataIntegrityViolationException e) {
-			// A concurrent signup won the race; the unique constraint is the final judge.
-			throw new DuplicateException(DUPLICATE_MESSAGE);
+		String nickname = checkedNickname(request.nickname());
+		if (users.existsByNicknameIgnoreCase(nickname)) {
+			throw new DuplicateException(DUPLICATE_NICKNAME_MESSAGE);
 		}
+		try {
+			return users.saveAndFlush(new User(username, nickname, encoder.encode(request.password()), Role.USER));
+		} catch (DataIntegrityViolationException e) {
+			// A concurrent signup won the race; the unique constraints are the final judge.
+			throw new DuplicateException("이미 사용 중인 아이디 또는 닉네임입니다.");
+		}
+	}
+
+	/** Anyone's other nickname is refused; changing only the case of one's own is fine. */
+	@Transactional
+	public User changeNickname(User actor, String wanted) {
+		User user = users.findById(actor.getId()).orElseThrow(UnauthorizedException::new);
+		String nickname = checkedNickname(wanted);
+		if (!nickname.equalsIgnoreCase(user.getNickname()) && users.existsByNicknameIgnoreCase(nickname)) {
+			throw new DuplicateException(DUPLICATE_NICKNAME_MESSAGE);
+		}
+		user.setNickname(nickname);
+		try {
+			return users.saveAndFlush(user);
+		} catch (DataIntegrityViolationException e) {
+			throw new DuplicateException(DUPLICATE_NICKNAME_MESSAGE);
+		}
+	}
+
+	private static String checkedNickname(String wanted) {
+		String nickname = wanted == null ? "" : Normalizer.normalize(wanted.strip(), Normalizer.Form.NFC);
+		if (!NICKNAME.matcher(nickname).matches()) {
+			throw new ValidationException("닉네임은 한글, 영문, 숫자 2~10자여야 합니다.");
+		}
+		return nickname;
 	}
 
 	@Transactional(readOnly = true)
@@ -61,7 +95,7 @@ public class AuthService {
 	}
 
 	/** BCrypt rejects more than 72 bytes (Hangul takes 3 bytes per character), which would otherwise surface as a 500. */
-	private static boolean tooLongForBcrypt(String password) {
+	static boolean tooLongForBcrypt(String password) {
 		return password.getBytes(StandardCharsets.UTF_8).length > 72;
 	}
 }

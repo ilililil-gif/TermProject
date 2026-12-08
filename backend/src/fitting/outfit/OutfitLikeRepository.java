@@ -10,4 +10,8 @@ public interface OutfitLikeRepository extends JpaRepository<OutfitLike, Long> {
 
 	// Derived delete: loads and removes each like, so likes already loaded in this transaction are removed too.
 	void deleteByOutfitId(Long outfitId);
+
+	void deleteByUserId(Long userId);
+
+	void deleteByOutfitIdAndUserId(Long outfitId, Long userId);
 }

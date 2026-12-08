@@ -1,14 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode, type FormEvent } from 'react'
 import { api, messageOf, setUnauthorizedHandler, TOKEN_KEY, type LoginResponse, type User } from '../api'
 import { Navigate, useLocation, useNavigate, Link, useSearchParams } from 'react-router-dom'
+import PasswordInput from './PasswordInput'
 
 interface AuthState {
   user: User | null
   /** false until the stored token (if any) has been checked against /api/auth/me */
   ready: boolean
   login(username: string, password: string): Promise<void>
-  signup(username: string, password: string): Promise<void>
+  signup(username: string, nickname: string, password: string): Promise<void>
   logout(): Promise<void>
+  /** Changes the name others see; the header follows at once. */
+  rename(nickname: string): Promise<void>
 }
 
 const AuthContext = createContext<AuthState | null>(null)
@@ -49,8 +52,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signup = useCallback(
-    async (username: string, password: string) => {
-      await api<User>('/api/auth/signup', { method: 'POST', json: { username, password } })
+    async (username: string, nickname: string, password: string) => {
+      await api<User>('/api/auth/signup', { method: 'POST', json: { username, nickname, password } })
       await login(username, password)
     },
     [login],
@@ -58,7 +61,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => clear(), [clear])
 
-  const value = useMemo(() => ({ user, ready, login, signup, logout }), [user, ready, login, signup, logout])
+  const rename = useCallback(async (nickname: string) => {
+    setUser(await api<User>('/api/auth/me/nickname', { method: 'PUT', json: { nickname } }))
+  }, [])
+
+  const value = useMemo(() => ({ user, ready, login, signup, logout, rename }), [user, ready, login, signup, logout, rename])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
@@ -117,7 +124,9 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 interface Props {
   title: string
   submitLabel: string
-  onSubmit(username: string, password: string): Promise<void>
+  onSubmit(username: string, password: string, nickname: string): Promise<void>
+  /** The signup page also asks for the name others will see. */
+  askNickname?: boolean
   altText: string
   altTo: string
   altLabel: string
@@ -125,9 +134,10 @@ interface Props {
   note?: string
 }
 
-function AuthForm({ title, submitLabel, onSubmit, altText, altTo, altLabel, note }: Props) {
+function AuthForm({ title, submitLabel, onSubmit, askNickname, altText, altTo, altLabel, note }: Props) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [nickname, setNickname] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -136,7 +146,7 @@ function AuthForm({ title, submitLabel, onSubmit, altText, altTo, altLabel, note
     setError(null)
     setBusy(true)
     try {
-      await onSubmit(username, password)
+      await onSubmit(username, password, nickname)
     } catch (err) {
       setError(messageOf(err))
     } finally {
@@ -152,15 +162,24 @@ function AuthForm({ title, submitLabel, onSubmit, altText, altTo, altLabel, note
         아이디
         <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
       </label>
-      <label>
-        비밀번호
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete={submitLabel === '가입' ? 'new-password' : 'current-password'}
-        />
-      </label>
+      {askNickname && (
+        <label>
+          닉네임
+          <input
+            value={nickname}
+            maxLength={10}
+            className="nickname-input" placeholder="닉네임은 2~10글자까지 됩니다"
+            onChange={(e) => setNickname(e.target.value)}
+            autoComplete="nickname"
+          />
+        </label>
+      )}
+      <PasswordInput
+        label="비밀번호"
+        value={password}
+        onChange={setPassword}
+        autoComplete={submitLabel === '가입' ? 'new-password' : 'current-password'}
+      />
       {error && <p role="alert">{error}</p>}
       <button type="submit" disabled={busy}>
         {submitLabel}
@@ -202,8 +221,9 @@ export function SignupPage() {
     <AuthForm
       title="회원가입"
       submitLabel="가입"
-      onSubmit={async (u, p) => {
-        await signup(u, p)
+      askNickname
+      onSubmit={async (u, p, nickname) => {
+        await signup(u, nickname, p)
         navigate(safeReturnTo(returnTo), { replace: true })
       }}
       altText="이미 계정이 있나요?"

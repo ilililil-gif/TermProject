@@ -1,5 +1,8 @@
 package fitting.outfit;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -25,8 +28,10 @@ public class OutfitItem {
 	@JoinColumn(name = "outfit_id")
 	private Outfit outfit;
 
+	// A plain string column, so a new kind needs no change of the table.
 	@Enumerated(EnumType.STRING)
-	@Column(nullable = false, length = 10)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
+	@Column(nullable = false, length = 12)
 	private Category category;
 
 	@Column(nullable = false, length = 200)
@@ -100,6 +105,8 @@ public class OutfitItem {
 	}
 
 	public enum Category {
-		TOP, BOTTOM, SHOES
+		TOP, BOTTOM, SHOES,
+		/** Everything else: belt, hat, tie, jewellery, watch, bag, ... An outfit may hold several. */
+		ACCESSORY
 	}
 }

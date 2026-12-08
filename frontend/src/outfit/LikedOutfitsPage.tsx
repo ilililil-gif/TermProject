@@ -1,0 +1,59 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { api, messageOf, type Outfit } from '../api'
+import { PublicOutfitCard } from './outfitViews'
+
+/** The published outfits the user has liked, most recently liked first. */
+export default function LikedOutfitsPage() {
+  const navigate = useNavigate()
+  const [outfits, setOutfits] = useState<Outfit[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    api<Outfit[]>('/api/outfits/liked')
+      .then((rows) => !cancelled && setOutfits(rows))
+      .catch((e) => {
+        if (cancelled) return
+        setOutfits([])
+        setError(messageOf(e))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  async function copy(o: Outfit) {
+    setError(null)
+    try {
+      const copied = await api<Outfit>(`/api/outfits/${o.id}/copy`, { method: 'POST' })
+      navigate(`/editor/${copied.id}`)
+    } catch (e) {
+      setError(messageOf(e))
+    }
+  }
+
+  return (
+    <section data-testid="page-likes">
+      <div className="page-head">
+        <h2>좋아요한 코디</h2>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {outfits === null && <p className="empty">불러오는 중…</p>}
+      {outfits?.length === 0 && !error && (
+        <p className="empty">
+          아직 좋아요한 코디가 없습니다. <Link to="/outfits">공개 코디 둘러보기</Link>
+        </p>
+      )}
+      <ul className="outfit-grid">
+        {outfits?.map((o, n) => (
+          <PublicOutfitCard key={o.id} outfit={o} delayMs={(n % 4) * 70}>
+            <div className="actions">
+              <button onClick={() => void copy(o)}>가져오기</button>
+            </div>
+          </PublicOutfitCard>
+        ))}
+      </ul>
+    </section>
+  )
+}

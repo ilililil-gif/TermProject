@@ -1,10 +1,15 @@
-export type Category = 'TOP' | 'BOTTOM' | 'SHOES'
+export type Category = 'TOP' | 'BOTTOM' | 'SHOES' | 'ACCESSORY'
 export type OutfitStatus = 'DRAFT' | 'PUBLISHED' | 'HIDDEN'
+export type Gender = 'MALE' | 'FEMALE'
+export type Season = 'SPRING' | 'SUMMER' | 'FALL' | 'WINTER'
+export type Style = 'CASUAL' | 'STREET' | 'MINIMAL' | 'FORMAL' | 'SPORTY' | 'VINTAGE' | 'LOVELY' | 'DANDY'
 export type Role = 'USER' | 'ADMIN'
 
 export interface User {
   id: number
   username: string
+  /** The name shown to others. */
+  nickname: string
   role: Role
 }
 
@@ -36,7 +41,12 @@ export interface Outfit {
   likedByMe: boolean
   /** True when an admin hid it: the owner cannot publish it again. */
   hiddenByAdmin: boolean
+  /** True when it was copied from someone else's: it can never be published. */
+  copied: boolean
   createdAt: string
+  seasons: Season[]
+  styles: Style[]
+  genders: Gender[]
 }
 
 export interface CatalogItem {
@@ -59,6 +69,23 @@ export interface AiPreviewResult {
   mimeType: string
   imageBase64: string
   remainingToday: number
+  /** True when the picture was kept in the user's own pictures. */
+  saved: boolean
+}
+
+/** A kept picture in the list; the image is fetched one at a time. */
+export interface AiPictureSummary {
+  id: number
+  outfitId: number
+  outfitTitle: string
+  /** The name the body had when the picture was made; null for older pictures. */
+  bodyName: string | null
+  createdAt: string
+}
+
+export interface AiPictureData {
+  mimeType: string
+  imageBase64: string
 }
 
 export const TOKEN_KEY = 'token'

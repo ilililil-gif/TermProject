@@ -1,40 +1,17 @@
-import { Link, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth, RequireAuth, loginUrl, LoginPage, SignupPage } from './user/auth'
-import { draftStore, CATEGORIES, CATEGORY_LABEL, parseCategory } from './outfit/outfit'
+import { draftStore } from './outfit/outfit'
 import MyOutfitsPage from './outfit/MyOutfitsPage'
 import LandingPage from './LandingPage'
 import PublicFeedPage from './outfit/PublicFeedPage'
 import OutfitEditorPage from './outfit/OutfitEditorPage'
 import OutfitViewPage from './outfit/OutfitViewPage'
+import LikedOutfitsPage from './outfit/LikedOutfitsPage'
+import PicturesPage from './ai/PicturesPage'
+import MyInfoPage from './user/MyInfoPage'
+import UserMenu from './user/UserMenu'
 
 const isAuthPage = (pathname: string) => pathname === '/login' || pathname === '/signup'
-
-/** Filters the public feed by what the outfits contain. */
-function CategoryStrip() {
-  const location = useLocation()
-  const [params] = useSearchParams()
-  const onFeed = location.pathname === '/outfits'
-  if (!onFeed) {
-    return (
-      <nav className="category-strip" aria-label="둘러보기">
-        <Link to="/outfits">공개 코디</Link>
-      </nav>
-    )
-  }
-  const active = parseCategory(params.get('category'))
-  return (
-    <nav className="category-strip" aria-label="종류">
-      <Link to="/outfits" aria-current={!active ? 'page' : undefined}>
-        전체
-      </Link>
-      {CATEGORIES.map((c) => (
-        <Link key={c} to={`/outfits?category=${c}`} aria-current={active === c ? 'page' : undefined}>
-          {CATEGORY_LABEL[c]}
-        </Link>
-      ))}
-    </nav>
-  )
-}
 
 function Layout() {
   const { user, logout } = useAuth()
@@ -52,17 +29,17 @@ function Layout() {
       </a>
       <header className="app-header">
         <Link to="/" className="logo">
-          코디 피팅
+          홈
         </Link>
-        <CategoryStrip />
-        <div className="header-actions">
-          <Link to="/editor" className="btn primary">
-            코디 만들기
+        <nav className="category-strip" aria-label="둘러보기">
+          <Link to="/outfits" aria-current={location.pathname === '/outfits' ? 'page' : undefined}>
+            공개 코디
           </Link>
+        </nav>
+        <div className="header-actions">
           {user ? (
             <>
-              <Link to="/mine">내 코디</Link>
-              <span className="name">{user.username}</span>
+              <UserMenu name={user.nickname} />
               <button
                 onClick={() => {
                   draftStore.clearAll()
@@ -91,6 +68,9 @@ function Layout() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/mine" element={<RequireAuth><MyOutfitsPage /></RequireAuth>} />
+            <Route path="/me" element={<RequireAuth><MyInfoPage /></RequireAuth>} />
+            <Route path="/likes" element={<RequireAuth><LikedOutfitsPage /></RequireAuth>} />
+            <Route path="/pictures" element={<RequireAuth><PicturesPage /></RequireAuth>} />
             <Route path="/editor/:id?" element={<RequireAuth><OutfitEditorPage /></RequireAuth>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

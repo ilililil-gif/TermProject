@@ -10,7 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
-/** One successful AI preview. Rows are only used to count a user's previews per day; the picture itself is not stored. */
+/** One successful AI preview. Rows are only used to count a user's previews per day; kept pictures are AiPicture. */
 @Entity
 @Table(name = "ai_previews", indexes = @Index(name = "ix_ai_previews_user_time", columnList = "userId, createdAt"))
 public class AiPreview {

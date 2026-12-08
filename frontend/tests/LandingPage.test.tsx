@@ -60,8 +60,8 @@ describe('LandingPage', () => {
   it('home_createButton_asksVisitorToLogIn', async () => {
     mockApi({ 'GET /api/outfits/public': { status: 200, body: [] } })
     renderApp('/', false)
-    // header, hero and closing band each have one; the hero's is the second
-    await userEvent.click((await screen.findAllByRole('link', { name: '코디 만들기' }))[1])
+    // the hero and the closing band each have one; the header has none
+    await userEvent.click((await screen.findAllByRole('link', { name: '코디 만들기' }))[0])
 
     expect(await screen.findByTestId('location')).toHaveTextContent('/login?returnTo=%2Feditor')
   })

@@ -6,8 +6,26 @@ public final class AiDtos {
 	private AiDtos() {
 	}
 
-	/** The generated picture, base64 encoded, and how many previews the user may still make today. */
-	public record AiPreviewResponse(String mimeType, String imageBase64, int remainingToday) {
+	/**
+	 * Optional body of the preview request. bodyId picks one of the caller's own saved bodies: a plain one-colour figure
+	 * shaped like it is drawn instead of the mannequin (null). color is "black" or (default) "white".
+	 */
+	public record AiPreviewRequest(Long bodyId, String color) {
+	}
+
+	/**
+	 * The generated picture, base64 encoded, how many previews the user may still make today, and whether the picture was
+	 * kept in the user's own pictures (only ones made on a saved body are).
+	 */
+	public record AiPreviewResponse(String mimeType, String imageBase64, int remainingToday, boolean saved) {
+	}
+
+	/** A kept picture in the list; the picture itself is fetched one at a time. */
+	public record AiPictureSummary(Long id, Long outfitId, String outfitTitle, String bodyName,
+			java.time.Instant createdAt) {
+	}
+
+	public record AiPictureResponse(String mimeType, String imageBase64) {
 	}
 
 	/** enabled=false means no API key on this server: the screen disables the button. */

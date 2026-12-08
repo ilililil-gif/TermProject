@@ -1,5 +1,6 @@
 package fitting.config;
 
+import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -89,7 +90,8 @@ class DataSeederTest {
 	void seededCatalog_hasOneItemPerCategory_withBundledImageAndMusinsaLink() throws Exception {
 		seeder("user-password-1", "admin-password-1").run();
 
-		for (Category category : Category.values()) {
+		// There is no demo accessory: those are added by picture address.
+		for (Category category : List.of(Category.TOP, Category.BOTTOM, Category.SHOES)) {
 			assertThat(demoItems.findByCategoryOrderByIdAsc(category)).hasSize(1).allSatisfy(item -> {
 				assertThat(new ClassPathResource("static" + item.getImageUrl()).exists()).isTrue();
 				assertThat(item.getLinkUrl()).startsWith("https://www.musinsa.com/products/");

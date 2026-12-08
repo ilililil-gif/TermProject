@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { api, apiPublic, messageOf, type Outfit } from '../api'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { api, apiPublic, messageOf, type Gender, type Outfit, type Season, type Style } from '../api'
 import { useAuth, useLoginGate } from '../user/auth'
 import { PublicOutfitCard } from './outfitViews'
-import { parseCategory } from './outfit'
+import FeedFilters from './FeedFilters'
 
 const PAGE_SIZE = 20
 type Sort = 'latest' | 'popular'
@@ -28,8 +28,17 @@ export default function PublicFeedPage() {
   const navigate = useNavigate()
   const requireLogin = useLoginGate()
   const [params] = useSearchParams()
-  const category = parseCategory(params.get('category'))
+  // Set when a nickname was clicked: only that person's published outfits.
+  const owner = /^\d+$/.test(params.get('owner') ?? '') ? params.get('owner') : null
   const [sort, setSort] = useState<Sort>('latest')
+  const [genders, setGenders] = useState<Gender[]>([])
+  // What is typed in the search box, and the word the list was last asked for.
+  const [typed, setTyped] = useState('')
+  const [word, setWord] = useState('')
+  // Whether the search word is looked for in outfit titles or in the names of the clothes.
+  const [by, setBy] = useState<'title' | 'item'>('title')
+  const [seasons, setSeasons] = useState<Season[]>([])
+  const [styles, setStyles] = useState<Style[]>([])
   const [outfits, setOutfits] = useState<Outfit[] | null>(null)
   const [page, setPage] = useState(0)
   const [hasMore, setHasMore] = useState(false)
@@ -40,7 +49,9 @@ export default function PublicFeedPage() {
   const loadPage = useCallback(async (p: number, by: Sort) => {
     const request = ++latestRequest.current
     try {
-      const rows = await apiPublic<Outfit[]>(`/api/outfits/public?page=${p}&sort=${by}`)
+      const only = owner ? `&owner=${owner}` : ''
+      const search = word ? `&q=${encodeURIComponent(word)}&by=${by}` : ''
+      const rows = await apiPublic<Outfit[]>(`/api/outfits/public?page=${p}&sort=${by}${only}${search}`)
       if (request !== latestRequest.current) return
       setOutfits((prev) => (p === 0 ? rows : [...(prev ?? []), ...rows]))
       setHasMore(rows.length >= PAGE_SIZE)
@@ -50,9 +61,13 @@ export default function PublicFeedPage() {
       setOutfits((prev) => prev ?? [])
       setError(messageOf(e))
     }
-  }, [])
+    // Without a word, switching what to search must not reload the list.
+  }, [owner, word, word && by])
 
   useEffect(() => {
+    // Whose list is shown changes with the address, so the old cards go away while the new ones load.
+    setOutfits(null)
+    setError(null)
     void loadPage(0, sort)
   }, [loadPage, sort])
 
@@ -60,7 +75,7 @@ export default function PublicFeedPage() {
     if (!requireLogin()) return
     setError(null)
     try {
-      const updated = await api<Outfit>(`/api/outfits/${o.id}/like`, { method: 'POST' })
+      const updated = await api<Outfit>(`/api/outfits/${o.id}/like`, { method: o.likedByMe ? 'DELETE' : 'POST' })
       setOutfits((prev) => prev?.map((x) => (x.id === updated.id ? updated : x)) ?? null)
     } catch (e) {
       setError(messageOf(e))
@@ -78,7 +93,14 @@ export default function PublicFeedPage() {
     }
   }
 
-  const shown = outfits?.filter((o) => !category || o.items.some((i) => i.category === category)) ?? null
+  const shown =
+    outfits?.filter(
+      (o) =>
+        // Any one of the chosen seasons, and any one of the chosen styles.
+        (genders.length === 0 || genders.some((v) => o.genders?.includes(v))) &&
+        (seasons.length === 0 || seasons.some((v) => o.seasons?.includes(v))) &&
+        (styles.length === 0 || styles.some((v) => o.styles?.includes(v))),
+    ) ?? null
 
   return (
     <div data-testid="page-public">
@@ -86,9 +108,11 @@ export default function PublicFeedPage() {
       <div className="page-head">
         <div>
           <h1>
-            공개 코디 <span className="count">{shown ? shown.length : 0}</span>
+            {owner ? `${outfits?.[0]?.ownerName ?? '이 사람'}님의 코디` : '공개 코디'} <span className="count">{shown ? shown.length : 0}</span>
           </h1>
-          <p className="sub">다른 사람의 코디를 둘러보고, 마음에 드는 코디는 가져가서 내 것으로 바꿔 보세요.</p>
+          <p className="sub">
+            {owner ? <Link to="/outfits">← 모든 공개 코디 보기</Link> : '다른 사람의 코디를 둘러보고, 마음에 드는 코디는 가져가서 내 것으로 바꿔 보세요.'}
+          </p>
         </div>
         <div className="sort" role="group" aria-label="정렬">
           <button className="link" aria-pressed={sort === 'latest'} onClick={() => setSort('latest')}>
@@ -100,10 +124,56 @@ export default function PublicFeedPage() {
         </div>
       </div>
 
+      <form
+        role="search"
+        className="feed-search"
+        onSubmit={(e) => {
+          e.preventDefault()
+          setWord(typed.trim())
+        }}
+      >
+        <div className="sort" role="group" aria-label="검색 대상">
+          <button type="button" className="link" aria-pressed={by === 'title'} onClick={() => setBy('title')}>
+            코디
+          </button>
+          <button type="button" className="link" aria-pressed={by === 'item'} onClick={() => setBy('item')}>
+            옷 이름
+          </button>
+        </div>
+        <input
+          type="search"
+          aria-label="검색어"
+          placeholder={by === 'title' ? '코디 제목 검색' : '옷 이름 검색'}
+          maxLength={100}
+          value={typed}
+          onChange={(e) => {
+            setTyped(e.target.value)
+            // Emptying the box (also with its own x) shows everything again without pressing 검색.
+            if (e.target.value === '') setWord('')
+          }}
+        />
+        <button type="submit">검색</button>
+      </form>
+
+      <FeedFilters
+        genders={genders}
+        seasons={seasons}
+        styles={styles}
+        onGenders={setGenders}
+        onSeasons={setSeasons}
+        onStyles={setStyles}
+      />
+
       {error && <p role="alert">{error}</p>}
       {shown === null && <p className="empty">불러오는 중…</p>}
       {shown?.length === 0 && !error && (
-        <p className="empty">{category ? '이 종류가 들어간 공개 코디가 없습니다' : '공개된 코디가 아직 없습니다'}</p>
+        <p className="empty">
+          {genders.length > 0 || seasons.length > 0 || styles.length > 0
+            ? '고른 조건의 공개 코디가 없습니다'
+            : word
+              ? `'${word}'이(가) 들어간 코디가 없습니다`
+            : '공개된 코디가 아직 없습니다'}
+        </p>
       )}
       <ul className="outfit-grid">
         {shown?.map((o, n) => (

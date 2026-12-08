@@ -11,7 +11,16 @@ public final class OutfitDtos {
 	private OutfitDtos() {
 	}
 
-	public record OutfitRequest(String title, List<OutfitItemRequest> items) {
+	public record OutfitRequest(String title, List<OutfitItemRequest> items, List<Season> seasons,
+			List<Style> styles, List<Gender> genders) {
+
+		/** An outfit without any tags. */
+		public OutfitRequest(String title, List<OutfitItemRequest> items) {
+			this(title, items, null, null, null);
+		}
+	}
+
+	public record TagsRequest(List<Season> seasons, List<Style> styles, List<Gender> genders) {
 	}
 
 	/**
@@ -24,12 +33,14 @@ public final class OutfitDtos {
 
 	public record OutfitResponse(Long id, String title, OutfitStatus status, Long ownerId, String ownerName,
 			List<OutfitItemResponse> items, long likeCount, boolean likedByMe, boolean hiddenByAdmin,
-			Instant createdAt) {
+			boolean copied, Instant createdAt, List<Season> seasons, List<Style> styles,
+			List<Gender> genders) {
 
 		public static OutfitResponse from(Outfit outfit, long likeCount, boolean likedByMe) {
 			return new OutfitResponse(outfit.getId(), outfit.getTitle(), outfit.getStatus(), outfit.getOwner().getId(),
-					outfit.getOwner().getUsername(), outfit.getItems().stream().map(OutfitItemResponse::from).toList(),
-					likeCount, likedByMe, outfit.isHiddenByAdmin(), outfit.getCreatedAt());
+					outfit.getOwner().getNickname(), outfit.getItems().stream().map(OutfitItemResponse::from).toList(),
+					likeCount, likedByMe, outfit.isHiddenByAdmin(), outfit.isCopy(), outfit.getCreatedAt(),
+					outfit.getSeasons(), outfit.getStyles(), outfit.getGenders());
 		}
 	}
 

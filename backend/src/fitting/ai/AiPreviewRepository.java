@@ -7,4 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface AiPreviewRepository extends JpaRepository<AiPreview, Long> {
 
 	long countByUserIdAndCreatedAtGreaterThanEqual(Long userId, Instant since);
+
+	void deleteByUserId(Long userId);
 }

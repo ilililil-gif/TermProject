@@ -1,15 +1,28 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, messageOf, type CatalogItem, type Category } from '../api'
-import { buildCustomItem, forgetCustomItem, hideExampleItem, loadCustomItems, loadHiddenItemIds, showHiddenItems, musinsaSearchUrl, rememberCustomItem, type CustomItemInput, CATEGORIES, CATEGORY_LABEL, won } from '../outfit/outfit'
+import { buildCustomItem, musinsaProductLink, forgetCustomItem, hideExampleItem, loadCustomItems, loadHiddenItemIds, showHiddenItems, musinsaSearchUrl, rememberCustomItem, type CustomItemInput, CATEGORIES, CATEGORY_LABEL, won } from '../outfit/outfit'
 
 const EMPTY_CUSTOM: CustomItemInput = { title: '', price: '', imageUrl: '', linkUrl: '' }
 
 interface Props {
   onPick(item: CatalogItem): void
+  /** The kinds that have a piece picked; the others are "자유 복장". */
+  picked?: Category[]
+  /** The "자유 복장" card: take that kind's piece out again. */
+  onFree?(category: Category): void
 }
 
-export default function CatalogPanel({ onPick }: Props) {
-  const [category, setCategory] = useState<Category>('TOP')
+type Tab = Category | 'ALL'
+
+/** The kinds a person can leave open; accessories are simply left out. */
+const CAN_BE_FREE: Tab[] = ['TOP', 'BOTTOM', 'SHOES']
+
+
+export default function CatalogPanel({ onPick, picked = [], onFree }: Props) {
+  const [tab, setTab] = useState<Tab>('ALL')
+  // Which kind an added picture becomes while "전체" is open.
+  const [addAs, setAddAs] = useState<Category>('TOP')
+  const category = tab === 'ALL' ? addAs : tab
   const [items, setItems] = useState<CatalogItem[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [custom, setCustom] = useState<CustomItemInput>(EMPTY_CUSTOM)
@@ -24,14 +37,20 @@ export default function CatalogPanel({ onPick }: Props) {
   useEffect(() => {
     let cancelled = false
     setError(null)
-    const known = loaded.current[category]
-    setItems(known ?? null)
-    if (known) return
-    api<CatalogItem[]>(`/api/catalog/items?category=${category}`)
-      .then((list) => {
-        loaded.current[category] = list
-        if (!cancelled) setItems(list)
-      })
+    const wanted = tab === 'ALL' ? CATEGORIES : [tab]
+    // "전체" is every kind together; an item listed under two of them shows once.
+    const together = () => [...new Map(wanted.flatMap((c) => loaded.current[c] ?? []).map((i) => [i.id, i])).values()]
+    const missing = wanted.filter((c) => !loaded.current[c])
+    setItems(missing.length === 0 ? together() : null)
+    if (missing.length === 0) return
+    Promise.all(
+      missing.map((c) =>
+        api<CatalogItem[]>(`/api/catalog/items?category=${c}`).then((list) => {
+          loaded.current[c] = list
+        }),
+      ),
+    )
+      .then(() => !cancelled && setItems(together()))
       .catch((e) => {
         if (cancelled) return
         setItems([])
@@ -40,11 +59,14 @@ export default function CatalogPanel({ onPick }: Props) {
     return () => {
       cancelled = true
     }
-  }, [category])
+  }, [tab])
+
+  const autoLink = musinsaProductLink(custom.imageUrl) !== null
 
   function addCustom(e: FormEvent) {
     e.preventDefault()
-    const result = buildCustomItem(category, custom)
+    // The link field is not shown for a Musinsa picture, so whatever was typed there before does not count.
+    const result = buildCustomItem(category, autoLink ? { ...custom, linkUrl: '' } : custom)
     if ('error' in result) {
       setCustomError(result.error)
       return
@@ -55,7 +77,10 @@ export default function CatalogPanel({ onPick }: Props) {
     onPick(result.item)
   }
 
-  const listed = [...added.filter((i) => i.category === category), ...(items ?? []).filter((i) => !hidden.includes(i.id))]
+  const listed = [
+    ...added.filter((i) => tab === 'ALL' || i.category === tab),
+    ...(items ?? []).filter((i) => !hidden.includes(i.id)),
+  ]
 
   function remove(item: CatalogItem) {
     if (item.source === 'custom') setAdded(forgetCustomItem(item.id))
@@ -64,29 +89,36 @@ export default function CatalogPanel({ onPick }: Props) {
 
   return (
     <section className="catalog-panel">
-      <div role="tablist">
-        {CATEGORIES.map((c) => (
-          <button
-            key={c}
-            role="tab"
-            aria-selected={category === c}
-            onClick={() => setCategory(c)}
-          >
-            {CATEGORY_LABEL[c]}
-          </button>
-        ))}
-      </div>
       <a
-        className="text-link shop-link"
-        href={musinsaSearchUrl(category)}
+        className="btn shop-link"
+        href={tab === 'ALL' ? 'https://www.musinsa.com/' : musinsaSearchUrl(tab)}
         target="_blank"
         rel="noopener noreferrer"
       >
         무신사에서 찾기
       </a>
+      <div role="tablist">
+        {(['ALL', ...CATEGORIES] as Tab[]).map((t) => (
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
+            {t === 'ALL' ? '전체' : CATEGORY_LABEL[t]}
+          </button>
+        ))}
+      </div>
       <details className="custom-add">
         <summary>이미지 주소로 상품 추가</summary>
         <form onSubmit={addCustom}>
+          {tab === 'ALL' && (
+            <label>
+              종류
+              <select value={addAs} onChange={(e) => setAddAs(e.target.value as Category)}>
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {CATEGORY_LABEL[c]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label>
             이미지 주소
             <input
@@ -95,29 +127,24 @@ export default function CatalogPanel({ onPick }: Props) {
               onChange={(e) => setCustom({ ...custom, imageUrl: e.target.value })}
             />
           </label>
-          <details className="custom-more">
-            <summary>상품명, 가격, 링크 입력 (선택)</summary>
-            <label>
-              상품명 (비워 두면 이름이 자동으로 붙어요)
-              <input value={custom.title} maxLength={200} onChange={(e) => setCustom({ ...custom, title: e.target.value })} />
-            </label>
-            <label>
-              가격
-              <input
-                inputMode="numeric"
-                value={custom.price}
-                onChange={(e) => setCustom({ ...custom, price: e.target.value })}
-              />
-            </label>
-            <label>
-              상품 링크
-              <input
-                placeholder="https://"
-                value={custom.linkUrl}
-                onChange={(e) => setCustom({ ...custom, linkUrl: e.target.value })}
-              />
-            </label>
-          </details>
+          <label>
+            상품명
+            <input value={custom.title} maxLength={200} onChange={(e) => setCustom({ ...custom, title: e.target.value })} />
+          </label>
+          <label>
+            가격
+            <input inputMode="numeric" value={custom.price} onChange={(e) => setCustom({ ...custom, price: e.target.value })} />
+          </label>
+          {autoLink ? (
+            <p className="auto-link">상품 링크는 자동으로 붙습니다.</p>
+          ) : (
+            custom.imageUrl.trim() !== '' && (
+              <label>
+                상품 링크
+                <input placeholder="https://" value={custom.linkUrl} onChange={(e) => setCustom({ ...custom, linkUrl: e.target.value })} />
+              </label>
+            )
+          )}
           {customError && <p role="alert">{customError}</p>}
           <button type="submit">
             {CATEGORY_LABEL[category]}에 추가
@@ -126,8 +153,20 @@ export default function CatalogPanel({ onPick }: Props) {
       </details>
       {error && <p role="alert">{error}</p>}
       {items === null && <p>불러오는 중…</p>}
-      {items !== null && listed.length === 0 && !error && <p>상품이 없습니다</p>}
+      {items !== null && listed.length === 0 && !error && (
+        <div className="catalog-empty">
+          <p>상품이 없습니다</p>
+        </div>
+      )}
       <ul className="catalog-list">
+        {CAN_BE_FREE.includes(tab) && items !== null && (
+          <li>
+            <button type="button" className="free-card" aria-pressed={!picked.includes(category)} onClick={() => onFree?.(category)}>
+              <strong>자유 복장</strong>
+              <span>아무 {CATEGORY_LABEL[category]}나</span>
+            </button>
+          </li>
+        )}
         {listed.map((item) => (
           <li key={item.id}>
             <button aria-label={`${item.title} 선택`} onClick={() => onPick(item)}>

@@ -292,6 +292,30 @@ class OutfitControllerTest {
 	}
 
 	@Test
+	void liked_listsMyLikes_newestLikeFirst_withoutHiddenOnes() throws Exception {
+		long first = createPublished(ownerToken, "먼저 누른 코디");
+		long second = createPublished(ownerToken, "나중에 누른 코디");
+		long hidden = createPublished(ownerToken, "숨겨질 코디");
+		createPublished(ownerToken, "안 누른 코디");
+		send(post("/api/outfits/" + first + "/like"), otherToken, null).andExpect(status().isCreated());
+		send(post("/api/outfits/" + hidden + "/like"), otherToken, null).andExpect(status().isCreated());
+		send(post("/api/outfits/" + second + "/like"), otherToken, null).andExpect(status().isCreated());
+		send(post("/api/outfits/" + hidden + "/hide"), ownerToken, null).andExpect(status().isOk());
+
+		send(get("/api/outfits/liked"), otherToken, null)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(2)))
+				.andExpect(jsonPath("$[0].title").value("나중에 누른 코디"))
+				.andExpect(jsonPath("$[1].title").value("먼저 누른 코디"))
+				.andExpect(jsonPath("$[0].likedByMe").value(true));
+		// someone else's likes are not mine
+		send(get("/api/outfits/liked"), adminToken, null)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(0)));
+		send(get("/api/outfits/liked"), null, null).andExpect(status().isUnauthorized());
+	}
+
+	@Test
 	void garbageToken_onPublicEndpoint_returns401() throws Exception {
 		send(get("/api/outfits/public"), "not-a-token", null).andExpect(status().isUnauthorized());
 	}
@@ -334,6 +358,43 @@ class OutfitControllerTest {
 				.andExpect(jsonPath("$.title").value("(복사) 공개 코디"))
 				.andExpect(jsonPath("$.items", hasSize(2)));
 		assertThat(outfits.count()).isEqualTo(2);
+	}
+
+	@Test
+	void publishingACopy_returns409() throws Exception {
+		long id = createPublished(ownerToken, "공개 코디");
+		send(post("/api/outfits/" + id + "/copy"), otherToken, null).andExpect(jsonPath("$.copied").value(true));
+		long copyId = outfits.findAll().stream().mapToLong(o -> o.getId()).max().orElseThrow();
+
+		send(post("/api/outfits/" + copyId + "/publish"), otherToken, null).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.message").value("가져온 코디는 공개할 수 없습니다."));
+		send(get("/api/outfits/" + id), null, null).andExpect(jsonPath("$.copied").value(false));
+	}
+
+	@Test
+	void keepPrivate_finishesADraft_thatCanBePublishedLater() throws Exception {
+		long id = createDraft(ownerToken, "비공개로 둘 코디");
+
+		send(post("/api/outfits/" + id + "/keep-private"), otherToken, null).andExpect(status().isForbidden());
+		send(post("/api/outfits/" + id + "/keep-private"), ownerToken, null).andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("HIDDEN")).andExpect(jsonPath("$.hiddenByAdmin").value(false));
+		send(get("/api/outfits/" + id), otherToken, null).andExpect(status().isNotFound());
+		// finished once: not a temporary save any more
+		send(post("/api/outfits/" + id + "/keep-private"), ownerToken, null).andExpect(status().isConflict());
+
+		send(post("/api/outfits/" + id + "/unhide"), ownerToken, null).andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("PUBLISHED"));
+	}
+
+	@Test
+	void keepPrivate_ofACopy_returns409() throws Exception {
+		long id = createPublished(ownerToken, "공개 코디");
+		send(post("/api/outfits/" + id + "/copy"), otherToken, null).andExpect(status().isCreated());
+		long copyId = outfits.findAll().stream().mapToLong(o -> o.getId()).max().orElseThrow();
+
+		send(post("/api/outfits/" + copyId + "/keep-private"), otherToken, null).andExpect(status().isConflict());
+
+		assertThat(outfits.findById(copyId).orElseThrow().getStatus()).isEqualTo(OutfitStatus.DRAFT);
 	}
 
 	@Test

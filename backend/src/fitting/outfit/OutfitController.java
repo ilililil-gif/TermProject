@@ -18,6 +18,7 @@ import fitting.common.CurrentUser;
 import fitting.user.User;
 import fitting.outfit.OutfitDtos.OutfitRequest;
 import fitting.outfit.OutfitDtos.OutfitResponse;
+import fitting.outfit.OutfitDtos.TagsRequest;
 import fitting.outfit.OutfitService.FeedSort;
 
 /** Thin HTTP layer: every rule lives in OutfitService. */
@@ -39,12 +40,19 @@ public class OutfitController {
 		return service.listMine(actor).stream().map(o -> toResponse(o, actor)).toList();
 	}
 
+	@GetMapping("/liked")
+	public List<OutfitResponse> liked() {
+		User actor = currentUser.require();
+		return service.listLiked(actor).stream().map(o -> toResponse(o, actor)).toList();
+	}
+
 	@GetMapping("/public")
 	public List<OutfitResponse> publicFeed(@RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "latest") String sort) {
+			@RequestParam(defaultValue = "latest") String sort, @RequestParam(required = false) Long owner,
+			@RequestParam(required = false) String q, @RequestParam(required = false) String by) {
 		FeedSort order = FeedSort.parse(sort);
 		User actor = currentUser.findOrNull();
-		return service.listPublic(page, order).stream().map(o -> toResponse(o, actor)).toList();
+		return service.listPublic(page, order, owner, q, by).stream().map(o -> toResponse(o, actor)).toList();
 	}
 
 	@GetMapping("/{id}")
@@ -66,6 +74,12 @@ public class OutfitController {
 		return toResponse(service.update(actor, id, request), actor);
 	}
 
+	@PutMapping("/{id}/tags")
+	public OutfitResponse retag(@PathVariable Long id, @RequestBody TagsRequest request) {
+		User actor = currentUser.require();
+		return toResponse(service.retag(actor, id, request), actor);
+	}
+
 	@DeleteMapping("/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void delete(@PathVariable Long id) {
@@ -76,6 +90,12 @@ public class OutfitController {
 	public OutfitResponse publish(@PathVariable Long id) {
 		User actor = currentUser.require();
 		return toResponse(service.publish(actor, id), actor);
+	}
+
+	@PostMapping("/{id}/keep-private")
+	public OutfitResponse keepPrivate(@PathVariable Long id) {
+		User actor = currentUser.require();
+		return toResponse(service.keepPrivate(actor, id), actor);
 	}
 
 	@PostMapping("/{id}/hide")
@@ -95,6 +115,13 @@ public class OutfitController {
 	public OutfitResponse like(@PathVariable Long id) {
 		User actor = currentUser.require();
 		service.like(actor, id);
+		return toResponse(service.getVisible(actor, id), actor);
+	}
+
+	@DeleteMapping("/{id}/like")
+	public OutfitResponse unlike(@PathVariable Long id) {
+		User actor = currentUser.require();
+		service.unlike(actor, id);
 		return toResponse(service.getVisible(actor, id), actor);
 	}
 

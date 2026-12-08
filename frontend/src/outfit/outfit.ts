@@ -1,16 +1,13 @@
+import type { Gender, Season, Style } from '../api'
 import type { Category, OutfitItem, CatalogItem } from '../api'
 
-export const CATEGORY_LABEL: Record<Category, string> = { TOP: '상의', BOTTOM: '하의', SHOES: '신발' }
+export const CATEGORY_LABEL: Record<Category, string> = { TOP: '상의', BOTTOM: '하의', SHOES: '신발', ACCESSORY: '악세서리' }
 
 export const CATEGORIES = Object.keys(CATEGORY_LABEL) as Category[]
 
-/** At most one item per category, in display order (top, bottoms, shoes). */
+/** In display order: top, bottoms, shoes, then the accessories (an outfit may hold several of those). */
 export function inCategoryOrder<T extends { category: Category }>(items: T[]): T[] {
-  return CATEGORIES.map((c) => items.find((i) => i.category === c)).filter((i): i is T => i !== undefined)
-}
-
-export function parseCategory(value: string | null): Category | null {
-  return CATEGORIES.find((c) => c === value) ?? null
+  return CATEGORIES.flatMap((c) => items.filter((i) => i.category === c))
 }
 
 /** Sum of the item prices, or null when none of the items has a price. */
@@ -26,7 +23,15 @@ export function isNew(createdAt: string, now = Date.now()): boolean {
   return !Number.isNaN(t) && now - t < NEW_FOR_MS
 }
 
-export const won = (n: number) => `${n.toLocaleString()}원`
+/** The day an outfit was made, in the reader's own time zone: "2026.12.05". Empty when the value is not a date. */
+export function madeOn(createdAt: string): string {
+  const d = new Date(createdAt)
+  if (Number.isNaN(d.getTime())) return ''
+  const two = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}.${two(d.getMonth() + 1)}.${two(d.getDate())}`
+}
+
+export const won =(n: number) => `${n.toLocaleString()}원`
 
 /** x, y: item center as a fraction (0..1) of the canvas; scale: 1 = default size. Same ranges the server accepts. */
 export type Placement = { x: number; y: number; scale: number }
@@ -41,6 +46,7 @@ const DEFAULTS: Record<Category, Placement> = {
   TOP: { x: 0.5, y: 0.3, scale: 1 },
   BOTTOM: { x: 0.5, y: 0.6, scale: 1 },
   SHOES: { x: 0.5, y: 0.9, scale: 0.8 },
+  ACCESSORY: { x: 0.8, y: 0.5, scale: 0.3 },
 }
 
 export function defaultPlacement(category: Category): Placement {
@@ -91,6 +97,9 @@ export function toRequestItems(items: PlacedItemWithMeta[]) {
 export interface Draft {
   title: string
   items: PlacedItemWithMeta[]
+  seasons?: Season[]
+  styles?: Style[]
+  genders?: Gender[]
 }
 
 const PREFIX = 'draft:'
@@ -165,26 +174,32 @@ function isHttps(value: string): boolean {
 
 /** Turns what the user pasted into a catalog item that goes through the same picking flow as an example item. */
 export function buildCustomItem(category: Category, input: CustomItemInput): CustomItemResult {
-  const title = input.title.trim() || `${CATEGORY_LABEL[category]} 상품`
-  if (title.length > MAX_TITLE) {
-    return { error: `상품명은 ${MAX_TITLE}자 이하로 입력해 주세요` }
-  }
   const imageUrl = input.imageUrl.trim()
   if (!isHttps(imageUrl)) {
     return { error: '이미지 주소는 https://로 시작해야 합니다' }
   }
-  // Left empty, the product link is worked out from a Musinsa picture address.
-  const linkUrl = input.linkUrl.trim() || musinsaProductLink(imageUrl) || ''
-  if (linkUrl && !isHttps(linkUrl)) {
-    return { error: '상품 링크는 https://로 시작해야 합니다' }
+  const title = input.title.trim()
+  if (!title) {
+    return { error: '상품명을 입력해 주세요' }
+  }
+  if (title.length > MAX_TITLE) {
+    return { error: `상품명은 ${MAX_TITLE}자 이하로 입력해 주세요` }
   }
   const priceText = input.price.replace(/[,\s원]/g, '')
-  let price: number | null = null
-  if (priceText) {
-    price = Number(priceText)
-    if (!Number.isInteger(price) || price < 0) {
-      return { error: '가격은 0 이상의 숫자로 입력해 주세요' }
-    }
+  if (!priceText) {
+    return { error: '가격을 입력해 주세요' }
+  }
+  const price = Number(priceText)
+  if (!Number.isInteger(price) || price < 0) {
+    return { error: '가격은 0 이상의 숫자로 입력해 주세요' }
+  }
+  // Left empty, the product link is worked out from a Musinsa picture address.
+  const linkUrl = input.linkUrl.trim() || musinsaProductLink(imageUrl) || ''
+  if (!linkUrl) {
+    return { error: '상품 링크를 입력해 주세요' }
+  }
+  if (!isHttps(linkUrl)) {
+    return { error: '상품 링크는 https://로 시작해야 합니다' }
   }
   return {
     item: {
@@ -192,7 +207,7 @@ export function buildCustomItem(category: Category, input: CustomItemInput): Cus
       category,
       title,
       imageUrl,
-      linkUrl: linkUrl || null,
+      linkUrl,
       price,
       source: 'custom',
     },
@@ -268,4 +283,19 @@ export function hideExampleItem(id: string): string[] {
 
 export function showHiddenItems(): string[] {
   return storeList<string>(HIDDEN_KEY, [])
+}
+
+/** The four boxes on "my outfits", in the order shown. */
+export const GROUPS = [
+  { key: 'public', label: '공개', hint: '누구나 볼 수 있어요.' },
+  { key: 'draft', label: '임시저장', hint: '공개 목록에는 안 나와요. 고친 뒤 저장하면 공개나 비공개를 고를 수 있어요.' },
+  { key: 'copy', label: '복사', hint: '다른 사람의 코디를 가져온 것. 공개할 수 없어요.' },
+  { key: 'private', label: '비공개', hint: '저장을 마쳤지만 다른 사용자에게는 안 보여요. 공개로 바꿀 수 있어요.' },
+] as const
+
+export function groupOf(outfit: { status: 'DRAFT' | 'PUBLISHED' | 'HIDDEN'; copied: boolean }) {
+  const [published, draft, copy, hidden] = GROUPS
+  if (outfit.status === 'PUBLISHED') return published
+  if (outfit.status === 'HIDDEN') return hidden
+  return outfit.copied ? copy : draft
 }

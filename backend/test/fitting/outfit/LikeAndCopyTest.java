@@ -1,5 +1,7 @@
 package fitting.outfit;
 
+import fitting.common.ApiException.ValidationException;
+import java.util.Collections;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -14,6 +16,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
+import fitting.outfit.OutfitService.FeedSort;
+import fitting.outfit.OutfitDtos.TagsRequest;
 import fitting.support.DatabaseCleaner;
 import fitting.user.User;
 import fitting.user.UserRepository;
@@ -78,6 +82,77 @@ class LikeAndCopyTest {
 		assertThat(service.likeCount(o.getId())).isEqualTo(1);
 		assertThat(service.isLikedBy(o.getId(), other.getId())).isTrue();
 		assertThat(service.isLikedBy(o.getId(), owner.getId())).isFalse();
+	}
+
+	@Test
+	void copy_keepsSeasonsAndStyles_withoutRepeats() {
+		Outfit o = published("공개 코디");
+		o.tag(List.of(Season.FALL, Season.SPRING, Season.FALL), List.of(Style.CASUAL), List.of(Gender.FEMALE));
+		outfits.save(o);
+
+		Outfit copy = service.copy(other, o.getId());
+
+		assertThat(copy.getSeasons()).containsExactly(Season.SPRING, Season.FALL);
+		assertThat(copy.getStyles()).containsExactly(Style.CASUAL);
+		assertThat(copy.getGenders()).containsExactly(Gender.FEMALE);
+	}
+
+	@Test
+	void retag_publishedOutfit_onlyByItsOwner() {
+		Outfit o = published("공개 코디");
+		TagsRequest request = new TagsRequest(List.of(Season.WINTER), List.of(Style.STREET), List.of(Gender.MALE));
+
+		assertThatThrownBy(() -> service.retag(other, o.getId(), request)).isInstanceOf(ForbiddenException.class);
+		Outfit changed = service.retag(owner, o.getId(), request);
+
+		assertThat(changed.getSeasons()).containsExactly(Season.WINTER);
+		assertThat(changed.getStyles()).containsExactly(Style.STREET);
+	}
+
+	@Test
+	void listPublic_byOwner_showsOnlyThatPersonsPublished() {
+		Outfit o = published("공개 코디");
+
+		for (FeedSort sort : FeedSort.values()) {
+			assertThat(service.listPublic(0, sort, owner.getId(), null, null)).extracting(Outfit::getId).containsExactly(o.getId());
+			assertThat(service.listPublic(0, sort, other.getId(), null, null)).isEmpty();
+		}
+	}
+
+	@Test
+	void listPublic_search_findsByClothingNameOrTitle() {
+		Outfit o = published("가을 나들이");
+		String clothing = o.getItems().get(0).getTitle();
+
+		for (FeedSort sort : FeedSort.values()) {
+			assertThat(service.listPublic(0, sort, null, " " + clothing + " ", "item")).extracting(Outfit::getId)
+					.containsExactly(o.getId());
+			assertThat(service.listPublic(0, sort, null, "나들이", "title")).hasSize(1);
+			assertThat(service.listPublic(0, sort, null, "나들이", "item")).isEmpty();
+			assertThat(service.listPublic(0, sort, null, clothing, "title")).isEmpty();
+			assertThat(service.listPublic(0, sort, null, "%", null)).isEmpty();
+		}
+	}
+
+	@Test
+	void create_acceptsSeveralAccessories_butNotElevenOfThem() {
+		OutfitItemRequest hat = new OutfitItemRequest(Category.ACCESSORY, "모자", "/demo/top.png", null, null, 0.5, 0.5, 1);
+
+		assertThat(service.create(owner, new OutfitRequest("둘", List.of(hat, hat))).getItems()).hasSize(2);
+		assertThatThrownBy(() -> service.create(owner, new OutfitRequest("많이", Collections.nCopies(11, hat))))
+				.isInstanceOf(ValidationException.class);
+	}
+
+	@Test
+	void unlike_removesTheLike_andItCanBeGivenAgain() {
+		Outfit o = published("공개 코디");
+		service.like(other, o.getId());
+
+		service.unlike(other, o.getId());
+		service.unlike(other, o.getId());
+
+		assertThat(service.likeCount(o.getId())).isZero();
+		assertThat(service.like(other, o.getId())).isEqualTo(1);
 	}
 
 	@Test
@@ -148,8 +223,23 @@ class LikeAndCopyTest {
 	}
 
 	@Test
+	void copy_canNeverBePublished_evenAfterEveryItemIsReplaced() {
+		Outfit original = published("원본");
+		assertThat(original.isCopy()).isFalse();
+		Long copyId = service.copy(other, original.getId()).getId();
+
+		service.update(other, copyId, new OutfitRequest("새 이름", List.of(
+				new OutfitItemRequest(Category.SHOES, "신발", "https://img.example.com/s.png", null, null, 0.5, 0.8, 0.5))));
+
+		assertThatThrownBy(() -> service.publish(other, copyId)).isInstanceOf(InvalidStateException.class);
+		Outfit reloaded = outfits.findById(copyId).orElseThrow();
+		assertThat(reloaded.isCopy()).isTrue();
+		assertThat(reloaded.getStatus()).isEqualTo(OutfitStatus.DRAFT);
+	}
+
+	@Test
 	void copy_longTitle_isCutTo50Chars() {
-		Outfit original = published("가".repeat(50));
+		Outfit original = published("가".repeat(20));
 		Outfit copy = service.copy(other, original.getId());
 		assertThat(copy.getTitle().length()).isLessThanOrEqualTo(50);
 	}

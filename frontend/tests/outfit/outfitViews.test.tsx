@@ -48,7 +48,7 @@ describe('OutfitInfo', () => {
       expect(screen.queryByRole('button', { name: '상의 삭제' })).toBeNull()
       first.unmount()
       const removed: string[] = []
-      render(<OutfitInfo items={items} onRemove={(c) => removed.push(c)} />)
+      render(<OutfitInfo items={items} onRemove={(i) => removed.push(i.category)} />)
       await userEvent.click(screen.getByRole('button', { name: '상의 삭제' }))
       expect(removed).toEqual(['TOP'])
     })

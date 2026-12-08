@@ -20,7 +20,7 @@ describe('AuthPages', () => {
     return fn
   }
 
-  const user = { id: 1, username: 'user1', role: 'USER' }
+  const user = { id: 1, username: 'user1', nickname: '멋쟁이', role: 'USER' }
   const lists = {
     'GET /api/outfits/mine': { status: 200, body: [] },
     'GET /api/outfits/public': { status: 200, body: [] },
@@ -78,18 +78,27 @@ describe('AuthPages', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent('username: 3~20자')
     })
 
+    it('loginForm_hasNoNicknameField', () => {
+      respond({})
+      renderAt('/login')
+      expect(screen.queryByLabelText('닉네임')).toBeNull()
+    })
+
     it('signup_success_thenLogsInAndGoesToMine', async () => {
-      respond({
+      const fn = respond({
         ...lists,
         'POST /api/auth/signup': { status: 201, body: user },
         'POST /api/auth/login': { status: 200, body: { token: 'tok2', user } },
       })
       renderAt('/signup')
       await userEvent.type(screen.getByLabelText('아이디'), 'user1')
+      await userEvent.type(screen.getByLabelText('닉네임'), '멋쟁이')
       await userEvent.type(screen.getByLabelText('비밀번호'), 'password1!')
       await userEvent.click(screen.getByRole('button', { name: '가입' }))
       expect(await screen.findByTestId('page-mine')).toBeInTheDocument()
       expect(localStorage.getItem('token')).toBe('tok2')
+      const sent = fn.mock.calls.find((c) => c[0] === '/api/auth/signup') as unknown as [string, { body: string }]
+      expect(JSON.parse(sent[1].body)).toEqual({ username: 'user1', nickname: '멋쟁이', password: 'password1!' })
     })
 
     it('logout_clearsTokenAndGoesToLogin', async () => {
@@ -106,7 +115,9 @@ describe('AuthPages', () => {
       localStorage.setItem('token', 'tok')
       const fn = respond({ ...lists, 'GET /api/auth/me': { status: 200, body: user } })
       renderAt('/mine')
-      expect(await screen.findByText('user1')).toBeInTheDocument()
+      // the header shows the nickname, not the login id
+      expect(await screen.findByText('멋쟁이')).toBeInTheDocument()
+      expect(screen.queryByText('user1')).toBeNull()
       expect(fn).toHaveBeenCalledWith('/api/auth/me', expect.anything())
     })
 

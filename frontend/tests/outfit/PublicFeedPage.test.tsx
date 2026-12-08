@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { me, mockApi, outfit, renderApp, serverItem } from '../testUtils'
 
@@ -30,6 +30,87 @@ describe('PublicFeedPage', () => {
     expect(await screen.findByText('♥ 3')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: '좋아요' }))
     expect(await screen.findByText('♥ 4')).toBeInTheDocument()
+  })
+
+  it('feed_seasonFilter_showsOnlyThatSeason', async () => {
+    mockApi({
+      'GET /api/auth/me': { status: 200, body: me },
+      'GET /api/outfits/public': {
+        status: 200,
+        body: [{ ...others, seasons: ['SUMMER'] }, { ...others, id: 11, title: '겨울 코디', seasons: ['WINTER'] }],
+      },
+    })
+    renderApp('/outfits')
+    await screen.findByText('겨울 코디')
+    await userEvent.click(screen.getByRole('button', { name: /^계절/ }))
+    await userEvent.click(screen.getByRole('checkbox', { name: '겨울' }))
+    expect(screen.queryByText('남의 코디')).toBeNull()
+    expect(screen.getByText('겨울 코디')).toBeInTheDocument()
+  })
+
+  it('feed_clickNickname_showsThatPersonsOutfits', async () => {
+    const api = mockApi({
+      'GET /api/auth/me': { status: 200, body: me },
+      'GET /api/outfits/public': { status: 200, body: [others] },
+    })
+    renderApp('/outfits')
+    await userEvent.click(await screen.findByRole('link', { name: 'user2' }))
+    expect(await screen.findByRole('heading', { name: /user2님의 코디/ })).toBeInTheDocument()
+    expect(api.called('GET /api/outfits/public').length).toBeGreaterThan(1)
+  })
+
+  it('feed_severalSeasonsAndStyles_showAnyOfThem', async () => {
+    const card = (id: number, title: string, seasons: string[], styles: string[]) => ({ ...others, id, title, seasons, styles })
+    mockApi({
+      'GET /api/auth/me': { status: 200, body: me },
+      'GET /api/outfits/public': {
+        status: 200,
+        body: [
+          card(11, '여름 캐주얼', ['SUMMER'], ['CASUAL']),
+          card(12, '겨울 댄디', ['WINTER'], ['DANDY']),
+          card(13, '봄 캐주얼', ['SPRING'], ['CASUAL']),
+        ],
+      },
+    })
+    renderApp('/outfits')
+    await screen.findByText('봄 캐주얼')
+    await userEvent.click(screen.getByRole('button', { name: /^계절/ }))
+    await userEvent.click(screen.getByRole('checkbox', { name: '여름' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: '겨울' }))
+    expect(screen.getByText('여름 캐주얼')).toBeInTheDocument()
+    expect(screen.getByText('겨울 댄디')).toBeInTheDocument()
+    expect(screen.queryByText('봄 캐주얼')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /^스타일/ }))
+    await userEvent.click(screen.getByRole('checkbox', { name: '댄디' }))
+    expect(screen.queryByText('여름 캐주얼')).toBeNull()
+    await userEvent.click(screen.getByRole('checkbox', { name: '캐주얼' }))
+    expect(screen.getByText('여름 캐주얼')).toBeInTheDocument()
+  })
+
+  it('feed_search_asksTheServerForThatWord', async () => {
+    const api = mockApi({
+      'GET /api/auth/me': { status: 200, body: me },
+      'GET /api/outfits/public': { status: 200, body: [] },
+    })
+    renderApp('/outfits')
+    await userEvent.type(await screen.findByRole('searchbox', { name: '검색어' }), '데님{Enter}')
+    expect(await screen.findByText("'데님'이(가) 들어간 코디가 없습니다")).toBeInTheDocument()
+    expect(api.called('GET /api/outfits/public')).toHaveLength(2)
+    await userEvent.click(screen.getByRole('button', { name: '옷 이름' }))
+    await waitFor(() => expect(api.called('GET /api/outfits/public')).toHaveLength(3))
+  })
+
+  it('feed_likeAgain_takesItBack', async () => {
+    const api = mockApi({
+      'GET /api/auth/me': { status: 200, body: me },
+      'GET /api/outfits/public': { status: 200, body: [{ ...others, likeCount: 4, likedByMe: true }] },
+      'DELETE /api/outfits/10/like': { status: 200, body: others },
+    })
+    renderApp('/outfits')
+    await userEvent.click(await screen.findByRole('button', { name: '좋아요' }))
+    expect(await screen.findByText('♥ 3')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '좋아요' })).toHaveAttribute('aria-pressed', 'false')
+    expect(api.called('DELETE /api/outfits/10/like')).toHaveLength(1)
   })
 
   it('feed_likeOwnOutfit_hidesButton', async () => {
@@ -86,13 +167,11 @@ describe('PublicFeedPage', () => {
     expect(api.called('POST /api/outfits/10/like')).toHaveLength(0)
   })
 
-  it('header_visitorCreate_goesToLogin', async () => {
+  it('header_visitor_hasOnlyTheLoginButton', async () => {
     mockApi({ 'GET /api/outfits/public': { status: 200, body: [] } })
     renderApp('/outfits', false)
-    // the header link comes first; the feed has a second "코디 만들기" button
-    await userEvent.click((await screen.findAllByRole('link', { name: '코디 만들기' }))[0])
-    expect(await screen.findByRole('button', { name: '로그인' })).toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent('/login?returnTo=%2Feditor')
+    expect(await screen.findByRole('link', { name: '로그인' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: '코디 만들기' })).toBeNull()
   })
 
   it('feed_card_showsTotalPrice_andNewTag', async () => {
@@ -112,14 +191,11 @@ describe('PublicFeedPage', () => {
     expect(screen.getByRole('button', { name: '인기순' })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('feed_categoryFilter_showsOnlyOutfitsContainingIt', async () => {
-    const withShoes = { ...others, id: 11, title: '신발 코디', items: [serverItem('SHOES')] }
-    const topOnly = { ...others, id: 12, title: '상의만 코디', items: [serverItem('TOP')] }
-    mockApi({ 'GET /api/outfits/public': { status: 200, body: [withShoes, topOnly] } })
-    renderApp('/outfits?category=SHOES', false)
-    expect(await screen.findByText('신발 코디')).toBeInTheDocument()
-    expect(screen.queryByText('상의만 코디')).toBeNull()
-    expect(screen.getByRole('link', { name: '신발' })).toHaveAttribute('aria-current', 'page')
+  it('feed_header_hasOnlyTheFeedLink_noCategoryTabs', async () => {
+    mockApi({ 'GET /api/outfits/public': { status: 200, body: [others] } })
+    renderApp('/outfits', false)
+    expect(await screen.findByRole('link', { name: '공개 코디' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('link', { name: '신발' })).toBeNull()
   })
 
   it('feed_likedOutfit_heartIsPressed', async () => {
@@ -135,5 +211,13 @@ describe('PublicFeedPage', () => {
     })
     renderApp('/outfits')
     expect(await screen.findByText('공개된 코디가 아직 없습니다')).toBeInTheDocument()
+  })
+
+  it('feed_card_showsWhenTheOutfitWasMade', async () => {
+    const createdAt = new Date(2026, 11, 5, 12).toISOString()
+    mockApi({ 'GET /api/outfits/public': { status: 200, body: [{ ...others, createdAt }] } })
+    renderApp('/outfits', false)
+    const card = within(await screen.findByTestId(`outfit-${others.id}`))
+    expect(card.getByText('2026.12.05')).toHaveAttribute('datetime', createdAt)
   })
 })

@@ -19,6 +19,7 @@ import fitting.common.ApiException.NotFoundException;
 import fitting.common.ApiException.ValidationException;
 import fitting.outfit.OutfitDtos.OutfitItemRequest;
 import fitting.outfit.OutfitDtos.OutfitRequest;
+import fitting.outfit.OutfitDtos.TagsRequest;
 import fitting.outfit.Outfit.OutfitStatus;
 import fitting.outfit.OutfitItem.Category;
 import fitting.user.User.Role;
@@ -36,7 +37,8 @@ public class OutfitService {
 
 	static final String COPY_PREFIX = "(복사) ";
 	static final int PAGE_SIZE = 20;
-	static final int MAX_TITLE = 50;
+	private static final int MAX_ACCESSORIES = 10;
+	static final int MAX_TITLE = 20;
 	static final int MAX_ITEM_TITLE = 200;
 	static final int MAX_URL = 1000;
 	static final double MIN_SCALE = 0.05;
@@ -56,6 +58,7 @@ public class OutfitService {
 		validate(request);
 		Outfit outfit = new Outfit(actor, request.title().strip());
 		outfit.replaceItems(toItems(request));
+		outfit.tag(request.seasons(), request.styles(), request.genders());
 		return outfits.save(outfit);
 	}
 
@@ -66,6 +69,15 @@ public class OutfitService {
 		validate(request);
 		outfit.rename(request.title().strip());
 		outfit.replaceItems(toItems(request));
+		outfit.tag(request.seasons(), request.styles(), request.genders());
+		return outfit;
+	}
+
+	/** Seasons, styles and genders only sort an outfit, so its owner may change them in any status, unlike the clothes. */
+	public Outfit retag(User actor, Long id, TagsRequest request) {
+		Outfit outfit = load(id);
+		requireOwner(actor, outfit, "본인의 코디만 수정할 수 있습니다.");
+		outfit.tag(request.seasons(), request.styles(), request.genders());
 		return outfit;
 	}
 
@@ -78,10 +90,29 @@ public class OutfitService {
 		outfits.delete(outfit);
 	}
 
+	/**
+	 * For account deletion: the user's likes, then their outfits (published ones too) with the likes on them.
+	 * Copies other people made are their own outfits and stay.
+	 */
+	public void deleteAllOf(User user) {
+		likes.deleteByUserId(user.getId());
+		for (Outfit outfit : outfits.findByOwnerIdOrderByIdDesc(user.getId())) {
+			likes.deleteByOutfitId(outfit.getId());
+			outfits.delete(outfit);
+		}
+	}
+
 	public Outfit publish(User actor, Long id) {
 		Outfit outfit = load(id);
 		requireOwner(actor, outfit, "본인의 코디만 공개할 수 있습니다.");
 		outfit.publish();
+		return outfit;
+	}
+
+	public Outfit keepPrivate(User actor, Long id) {
+		Outfit outfit = load(id);
+		requireOwner(actor, outfit, "본인의 코디만 저장할 수 있습니다.");
+		outfit.keepPrivate();
 		return outfit;
 	}
 
@@ -97,7 +128,7 @@ public class OutfitService {
 
 	public Outfit unhide(User actor, Long id) {
 		Outfit outfit = load(id);
-		requireOwner(actor, outfit, "본인의 코디만 다시 공개할 수 있습니다.");
+		requireOwner(actor, outfit, "본인의 코디만 공개로 바꿀 수 있습니다.");
 		outfit.unhide();
 		return outfit;
 	}
@@ -123,8 +154,14 @@ public class OutfitService {
 		return likes.countByOutfitId(id);
 	}
 
+	/** Takes the actor's like back. Nothing happens when there was none, so a repeated request is harmless. */
+	public void unlike(User actor, Long id) {
+		getVisible(actor, id);
+		likes.deleteByOutfitIdAndUserId(id, actor.getId());
+	}
+
 	/**
-	 * Copies a published outfit and its items into a new DRAFT of the actor. The outfit row and the item rows
+	 * Copies a published outfit and its items into a new DRAFT of the actor, which can never be published. The outfit row and the item rows
 	 * are written separately, so this must be one transaction: if saving the items fails, the new outfit
 	 * must not stay behind without them.
 	 */
@@ -137,7 +174,10 @@ public class OutfitService {
 		if (title.length() > MAX_TITLE) {
 			title = title.substring(0, MAX_TITLE);
 		}
-		Outfit copy = outfits.saveAndFlush(new Outfit(actor, title));
+		Outfit copy = new Outfit(actor, title);
+		copy.markCopied();
+		copy.tag(original.getSeasons(), original.getStyles(), original.getGenders());
+		copy = outfits.saveAndFlush(copy);
 		List<OutfitItem> items = new ArrayList<>();
 		for (OutfitItem source : original.getItems()) {
 			OutfitItem item = new OutfitItem(source.getCategory(), source.getTitle(), source.getImageUrl(),
@@ -175,14 +215,33 @@ public class OutfitService {
 		return outfits.findByOwnerIdOrderByIdDesc(actor.getId());
 	}
 
+	/** Outfits the actor liked. One that was hidden afterwards is left out, the same as everywhere else for a non-owner. */
+	@Transactional(readOnly = true)
+	public List<Outfit> listLiked(User actor) {
+		return outfits.findLikedBy(actor.getId(), OutfitStatus.PUBLISHED);
+	}
+
 	@Transactional(readOnly = true)
 	public List<Outfit> listPublic(int page, FeedSort sort) {
+		return listPublic(page, sort, null, null, null);
+	}
+
+	/**
+	 * One page of published outfits; with ownerId only that person's, with a search word only those that have it in
+	 * the outfit's title ("title"), in a piece of clothing's name ("item") or in either (anything else).
+	 */
+	@Transactional(readOnly = true)
+	public List<Outfit> listPublic(int page, FeedSort sort, Long ownerId, String search, String by) {
+		String word = search == null ? "" : search.strip();
+		boolean inTitle = !"item".equals(by);
+		boolean inItem = !"title".equals(by);
 		int safePage = Math.max(0, page);
 		if (sort == FeedSort.POPULAR) {
-			return outfits.findByStatusMostLiked(OutfitStatus.PUBLISHED, PageRequest.of(safePage, PAGE_SIZE));
+			return outfits.findFeedMostLiked(OutfitStatus.PUBLISHED, ownerId, word, inTitle, inItem,
+					PageRequest.of(safePage, PAGE_SIZE));
 		}
-		return outfits.findByStatus(OutfitStatus.PUBLISHED,
-				PageRequest.of(safePage, PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
+		PageRequest latest = PageRequest.of(safePage, PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+		return outfits.findFeed(OutfitStatus.PUBLISHED, ownerId, word, inTitle, inItem, latest);
 	}
 
 	// ---------- helpers ----------
@@ -234,9 +293,14 @@ public class OutfitService {
 			return;
 		}
 		Set<Category> seen = EnumSet.noneOf(Category.class);
+		int accessories = 0;
 		for (OutfitItemRequest item : request.items()) {
 			validate(item);
-			if (!seen.add(item.category())) {
+			if (item.category() == Category.ACCESSORY) {
+				if (++accessories > MAX_ACCESSORIES) {
+					throw new ValidationException("악세서리는 " + MAX_ACCESSORIES + "개까지 담을 수 있습니다.");
+				}
+			} else if (!seen.add(item.category())) {
 				throw new ValidationException("같은 종류의 옷은 하나만 담을 수 있습니다.");
 			}
 		}

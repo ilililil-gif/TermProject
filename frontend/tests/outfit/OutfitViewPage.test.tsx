@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import { me, mockApi, outfit, renderApp, serverItem } from '../testUtils'
@@ -43,5 +44,42 @@ describe('OutfitViewPage', () => {
     })
     renderApp('/outfits/404')
     expect(await screen.findByRole('alert')).toHaveTextContent('코디를 찾을 수 없습니다')
+  })
+
+  it('view_showsWhenTheOutfitWasMade', async () => {
+    const createdAt = new Date(2026, 11, 5, 12).toISOString()
+    mockApi({
+      'GET /api/auth/me': { status: 200, body: me },
+      'GET /api/outfits/5': { status: 200, body: outfit({ id: 5, title: '봄 코디', status: 'PUBLISHED', ownerId: 2, ownerName: 'user2', createdAt }) },
+    })
+    renderApp('/outfits/5')
+    const made = await screen.findByText('만든 날 2026.12.05')
+    expect(made).toHaveAttribute('datetime', createdAt)
+  })
+
+  it('view_ownPublishedOutfit_canChangeSeasonsAndStyles', async () => {
+    const mine = outfit({ id: 10, status: 'PUBLISHED' })
+    const api = mockApi({
+      'GET /api/auth/me': { status: 200, body: me },
+      'GET /api/outfits/10': { status: 200, body: mine },
+      'GET /api/ai/status': { status: 200, body: { enabled: false, dailyLimit: 5, remainingToday: 5 } },
+      'PUT /api/outfits/10/tags': { status: 200, body: { ...mine, seasons: ['SUMMER'] } },
+    })
+    renderApp('/outfits/10')
+    await userEvent.click(await screen.findByRole('button', { name: '성별·계절·스타일 변경' }))
+    await userEvent.click(screen.getByRole('button', { name: /^계절/ }))
+    await userEvent.click(screen.getByRole('checkbox', { name: '여름' }))
+    await userEvent.click(screen.getByRole('button', { name: '태그 저장' }))
+    expect(await screen.findByRole('button', { name: '성별·계절·스타일 변경' })).toBeInTheDocument()
+    expect(screen.getByText('여름')).toBeInTheDocument()
+    expect(api.bodyOf('PUT /api/outfits/10/tags')).toEqual({ seasons: ['SUMMER'], styles: [], genders: [] })
+  })
+
+  it('view_emptyCategory_isShownAsFree', async () => {
+    mockApi({ 'GET /api/outfits/10': { status: 200, body: outfit({ id: 10, status: 'PUBLISHED', items: [serverItem('BOTTOM'), serverItem('SHOES')] }) } })
+    renderApp('/outfits/10', false)
+    expect(await screen.findByText('자유')).toBeInTheDocument()
+    expect(screen.getByText('아무 상의나 잘 어울려요')).toBeInTheDocument()
+    expect(screen.queryByText('아무 하의나 잘 어울려요')).toBeNull()
   })
 })

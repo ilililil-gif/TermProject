@@ -29,7 +29,7 @@ export function mockApi(routes: Record<string, Route>) {
   }
 }
 
-export const me = { id: 1, username: 'user1', role: 'USER' as const }
+export const me = { id: 1, username: 'user1', nickname: '멋쟁이', role: 'USER' as const }
 
 export function outfit(over: Record<string, unknown> = {}) {
   return {
@@ -42,7 +42,11 @@ export function outfit(over: Record<string, unknown> = {}) {
     likeCount: 0,
     likedByMe: false,
     hiddenByAdmin: false,
+    copied: false,
     createdAt: '2026-12-05T00:00:00Z',
+    seasons: [] as string[],
+    styles: [] as string[],
+    genders: [] as string[],
     ...over,
   }
 }
