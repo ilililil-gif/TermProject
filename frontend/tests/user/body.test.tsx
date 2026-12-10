@@ -63,21 +63,21 @@ describe('BodySection', () => {
     return form
   }
 
-  it('body_firstOne_isNamedMe_andIsCreatedWithNullForEmptyFields', async () => {
+  it('body_firstOne_isNamedBody1_andIsCreatedWithNullForEmptyFields', async () => {
     const api = mockApi({
       ...mePage,
       ...list([]),
-      'POST /api/auth/me/bodies': { status: 201, body: { id: 7, name: '나', body: { ...none, waist: 80.5 } } },
+      'POST /api/auth/me/bodies': { status: 201, body: { id: 7, name: '체형1', body: { ...none, waist: 80.5 } } },
     })
     const form = await openForm()
-    expect(form.getByLabelText('체형 이름')).toHaveValue('나')
-    expect(form.queryByRole('button', { name: '이 체형 삭제' })).toBeNull()
+    expect(form.getByLabelText('체형 이름')).toHaveValue('체형1')
+    expect(form.queryByRole('button', { name: '체형 삭제' })).toBeNull()
     await userEvent.type(form.getByLabelText('허리둘레 (cm)'), '80.5')
     await userEvent.click(form.getByRole('button', { name: '체형 저장' }))
 
     expect(await form.findByRole('status')).toHaveTextContent('체형 정보를 저장했습니다')
-    expect(api.bodyOf('POST /api/auth/me/bodies')).toEqual({ name: '나', body: { ...none, waist: 80.5 } })
-    expect(form.getByRole('button', { name: '나' })).toHaveAttribute('aria-pressed', 'true')
+    expect(api.bodyOf('POST /api/auth/me/bodies')).toEqual({ name: '체형1', body: { ...none, waist: 80.5, type: 'MALE' } })
+    expect(form.getByRole('button', { name: '체형1' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('body_switchingShowsThatBody_andSavingUpdatesIt', async () => {
@@ -92,23 +92,25 @@ describe('BodySection', () => {
 
     await userEvent.click(form.getByRole('button', { name: '아빠' }))
     expect(form.getByLabelText('키 (cm)')).toHaveValue('178')
-    expect(form.getByRole('radio', { name: '선택 안 함' })).toBeChecked()
+    // stored without a type: shown as the first one, and there is no "none" choice
+    expect(form.getByRole('radio', { name: '남성형' })).toBeChecked()
+    expect(form.queryByRole('radio', { name: '선택 안 함' })).toBeNull()
     await userEvent.clear(form.getByLabelText('체형 이름'))
     await userEvent.type(form.getByLabelText('체형 이름'), '아버지')
     await userEvent.click(form.getByRole('button', { name: '체형 저장' }))
 
     expect(await form.findByRole('button', { name: '아버지' })).toBeInTheDocument()
-    expect(api.bodyOf('PUT /api/auth/me/bodies/2')).toEqual({ name: '아버지', body: dad.body })
+    expect(api.bodyOf('PUT /api/auth/me/bodies/2')).toEqual({ name: '아버지', body: { ...dad.body, type: 'MALE' } })
   })
 
   it('body_delete_asksFirst', async () => {
     const api = mockApi({ ...mePage, ...list([mom, dad]), 'DELETE /api/auth/me/bodies/1': { status: 204 } })
     const form = await openForm()
-    await userEvent.click(form.getByRole('button', { name: '이 체형 삭제' }))
+    await userEvent.click(form.getByRole('button', { name: '체형 삭제' }))
     await userEvent.click(form.getByRole('button', { name: '취소' }))
     expect(api.called('DELETE /api/auth/me/bodies/1')).toHaveLength(0)
 
-    await userEvent.click(form.getByRole('button', { name: '이 체형 삭제' }))
+    await userEvent.click(form.getByRole('button', { name: '체형 삭제' }))
     await userEvent.click(form.getByRole('button', { name: '삭제하기' }))
     await waitFor(() => expect(form.queryByRole('button', { name: '엄마' })).toBeNull())
     expect(form.getByLabelText('체형 이름')).toHaveValue('아빠')
@@ -128,11 +130,9 @@ describe('BodySection', () => {
     await userEvent.type(form.getByLabelText('어깨너비 (cm)'), '55')
     expect(drawing.innerHTML).not.toBe(before)
     before = drawing.innerHTML
-    await userEvent.click(form.getByRole('radio', { name: '남성형' }))
+    await userEvent.click(form.getByRole('radio', { name: '여성형' }))
     expect(drawing.innerHTML).not.toBe(before)
-
-    await userEvent.click(form.getByRole('button', { name: '흰색' }))
-    expect(drawing).toHaveAttribute('data-color', 'white')
+    expect(form.queryByRole('button', { name: '흰색' })).toBeNull()
   })
 
   it('body_serverRefuses_showsItsMessage_andStaysLoggedIn', async () => {

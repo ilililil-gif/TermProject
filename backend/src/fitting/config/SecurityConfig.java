@@ -38,6 +38,7 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.GET, "/api/outfits/public").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/outfits/mine").authenticated()
 						.requestMatchers(HttpMethod.GET, "/api/outfits/{id:\\d+}").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/cutouts/{id:\\d+}").permitAll()
 						.requestMatchers("/api/**").authenticated()
 						.anyRequest().permitAll());
 		return http.build();

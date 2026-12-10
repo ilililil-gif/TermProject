@@ -91,7 +91,7 @@ public class GeminiImageClient {
 			if (e.getStatusCode().value() == 429) {
 				throw new UpstreamException("AI 서비스 사용량이 많습니다. 잠시 후 다시 시도해 주세요.");
 			}
-			throw new UpstreamException("AI 합성에 실패했습니다. (상태 코드 " + e.getStatusCode().value() + ")");
+			throw new UpstreamException("AI 체형 피팅에 실패했습니다. (상태 코드 " + e.getStatusCode().value() + ")");
 		} catch (ResourceAccessException e) {
 			throw new UpstreamException("AI 서비스가 응답하지 않습니다. 잠시 후 다시 시도해 주세요.");
 		} catch (RuntimeException e) {

@@ -23,18 +23,24 @@ export const STYLES: { value: Style; label: string }[] = [
   { value: 'DANDY', label: '댄디' },
 ]
 
-/** The genders, seasons and styles of one outfit, as small labels. Nothing when none were chosen. */
+/** One small label per choice (성별, 계절, 스타일) with what was chosen, or "분류 없음" when nothing was. */
 export function Tags({ genders = [], seasons = [], styles = [] }: { genders?: Gender[]; seasons?: Season[]; styles?: Style[] }) {
-  const labels = [
-    ...GENDERS.filter((g) => genders.includes(g.value)),
-    ...SEASONS.filter((s) => seasons.includes(s.value)),
-    ...STYLES.filter((s) => styles.includes(s.value)),
-  ].map((t) => t.label)
-  if (labels.length === 0) return null
+  const groups = [
+    { name: '성별', labels: GENDERS.filter((g) => genders.includes(g.value)).map((t) => t.label) },
+    { name: '계절', labels: SEASONS.filter((x) => seasons.includes(x.value)).map((t) => t.label) },
+    { name: '스타일', labels: STYLES.filter((x) => styles.includes(x.value)).map((t) => t.label) },
+  ]
   return (
     <ul className="outfit-tags" aria-label="성별·계절·스타일">
-      {labels.map((l) => (
-        <li key={l}>{l}</li>
+      {groups.map((g) => (
+        <li key={g.name}>
+          <span className="tag-name">{g.name}</span>
+          {g.labels.length === 0 ? (
+            <span className="empty-tag">분류 없음</span>
+          ) : (
+            g.labels.map((l) => <span key={l}>{l}</span>)
+          )}
+        </li>
       ))}
     </ul>
   )

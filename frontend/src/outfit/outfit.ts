@@ -164,6 +164,9 @@ export function musinsaProductLink(imageUrl: string): string | null {
   return match ? `https://www.musinsa.com/products/${match[1]}` : null
 }
 
+/** A picture the AI cut out on our server; the server accepts it like an https picture. */
+export const isCutoutPath = (value: string) => /^\/api\/cutouts\/\d{1,18}$/.test(value)
+
 function isHttps(value: string): boolean {
   try {
     return new URL(value).protocol === 'https:' && value.length <= MAX_URL
@@ -227,7 +230,7 @@ function isCustomItem(i: unknown): i is CatalogItem {
     typeof c.title === 'string' &&
     c.title.trim() !== '' &&
     typeof c.imageUrl === 'string' &&
-    isHttps(c.imageUrl) &&
+    (isHttps(c.imageUrl) || isCutoutPath(c.imageUrl)) &&
     CATEGORIES.includes(c.category as Category)
   )
 }

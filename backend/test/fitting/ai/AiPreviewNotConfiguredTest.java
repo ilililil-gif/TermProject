@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -33,6 +34,8 @@ import fitting.user.User.Role;
 /** No GEMINI_API_KEY (the default): the feature reports itself as unavailable and never calls out. */
 @SpringBootTest
 @AutoConfigureMockMvc
+// Even when GEMINI_API_KEY is set on this computer, this test must see the feature as switched off.
+@TestPropertySource(properties = "app.gemini.api-key=")
 class AiPreviewNotConfiguredTest {
 
 	@Autowired

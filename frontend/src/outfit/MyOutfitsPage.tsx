@@ -97,7 +97,7 @@ export default function MyOutfitsPage() {
                     ) : (
                       <div className="actions">
                         {/* A temporary save is finished (public or private) on the editor page, never straight from here. */}
-                        {o.status === 'DRAFT' && (
+                        {o.status === 'DRAFT' && !o.copied && (
                           <Link to={`/editor/${o.id}`} className="btn">
                             수정
                           </Link>

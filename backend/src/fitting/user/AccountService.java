@@ -26,11 +26,13 @@ public class AccountService {
 	private final AiPreviewRepository aiPreviews;
 	private final BodyProfileRepository bodies;
 	private final AiPictureRepository aiPictures;
+	private final fitting.ai.CutoutRepository cutouts;
 	private final BodyFigureRepository figures;
 
 	public AccountService(UserRepository users, PasswordEncoder encoder, OutfitService outfits,
 			AiPreviewRepository aiPreviews, BodyProfileRepository bodies, AiPictureRepository aiPictures,
-			BodyFigureRepository figures) {
+			BodyFigureRepository figures, fitting.ai.CutoutRepository cutouts) {
+		this.cutouts = cutouts;
 		this.figures = figures;
 		this.aiPictures = aiPictures;
 		this.users = users;
@@ -59,6 +61,7 @@ public class AccountService {
 		bodies.deleteById(user.getId());
 		figures.deleteByUserId(user.getId());
 		aiPictures.deleteByUserId(user.getId());
+		cutouts.deleteByUserId(user.getId());
 		users.delete(user);
 	}
 

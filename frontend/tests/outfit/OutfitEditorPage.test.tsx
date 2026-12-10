@@ -119,13 +119,16 @@ describe('OutfitEditorPage', () => {
       ],
     })
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/editor/7'))
+    expect(await screen.findByRole('status')).toHaveTextContent('저장했습니다')
+    await userEvent.type(screen.getByLabelText('제목'), '!')
+    expect(screen.queryByRole('status')).toBeNull()
   })
 
   it('editor_hasNoAiPreview', async () => {
     mockApi(base)
     renderApp('/editor')
     await pickTop()
-    expect(screen.queryByRole('button', { name: 'AI 합성 미리보기' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'AI 피팅 미리보기' })).toBeNull()
   })
 
   it('editor_pickSameCategoryTwice_replacesItem', async () => {
@@ -219,6 +222,7 @@ describe('OutfitEditorPage', () => {
     expect(await screen.findByText('가져온 코디는 복사로 저장되며 공개할 수 없습니다')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '저장' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '공개' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^성별/ })).toBeDisabled()
   })
 
   it('editor_nonDraft_isReadOnlyWithMessage', async () => {

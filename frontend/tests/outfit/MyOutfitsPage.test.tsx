@@ -45,7 +45,7 @@ describe('MyOutfitsPage', () => {
     expect(moderated.getByText('관리자가 숨김')).toBeInTheDocument()
   })
 
-  it('myOutfits_copiedDraft_hasNoPublishButton', async () => {
+  it('myOutfits_copiedDraft_hasNoPublishOrEditButton', async () => {
     mockApi({
       'GET /api/auth/me': { status: 200, body: me },
       'GET /api/outfits/mine': { status: 200, body: [outfit({ id: 1, title: '(복사) 남의 코디', copied: true })] },
@@ -55,7 +55,7 @@ describe('MyOutfitsPage', () => {
     expect(card.getByText('복사')).toBeInTheDocument()
     expect(card.queryByText('임시저장')).toBeNull()
     expect(card.queryByRole('button', { name: '공개' })).not.toBeInTheDocument()
-    expect(card.getByRole('link', { name: '수정' })).toBeInTheDocument()
+    expect(card.queryByRole('link', { name: '수정' })).toBeNull()
     expect(card.getByRole('button', { name: '삭제' })).toBeInTheDocument()
   })
 

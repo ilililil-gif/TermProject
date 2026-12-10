@@ -23,7 +23,7 @@ describe('PicturesPage', () => {
     expect(img).toHaveAttribute('src', 'data:image/png;base64,AAEC')
     const card = within(screen.getByTestId('picture-4'))
     expect(card.getByText('데님 코디')).toBeInTheDocument()
-    expect(card.getByText(/엄마 체형/)).toBeInTheDocument()
+    expect(card.getByText(/엄마 ·/)).toBeInTheDocument()
     expect(card.getByRole('link', { name: '내려받기' })).toHaveAttribute('download', '착용사진-4.png')
   })
 

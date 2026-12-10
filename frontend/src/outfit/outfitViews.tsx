@@ -105,6 +105,14 @@ export function OutfitInfo({ items, onRemove, onPrice, showFree = false, alwaysT
             </div>
           </li>
         ))}
+        {showFree && !rows.some((i) => i.category === 'ACCESSORY') && (
+          <li className="free">
+            <div className="detail">
+              <span className="kind">{CATEGORY_LABEL.ACCESSORY}</span>
+              <span className="name">없음</span>
+            </div>
+          </li>
+        )}
       </ul>
       {(total !== null || alwaysTotal) && (
         <p className="total">

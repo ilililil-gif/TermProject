@@ -46,7 +46,7 @@ public class ImageProxyService {
 		URI uri = parse(url);
 		String host = uri.getHost().toLowerCase(Locale.ROOT);
 		if (!isAllowedHost(host)) {
-			throw new ValidationException("허용되지 않은 이미지 주소입니다.");
+			throw new ValidationException("무신사·네이버 쇼핑의 사진 주소만 사용할 수 있습니다. 상품 페이지 주소가 아니라 '이미지 주소 복사'로 넣어 주세요.");
 		}
 		assertPublicAddress(host);
 

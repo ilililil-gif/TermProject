@@ -36,6 +36,8 @@ export default function OutfitEditorPage() {
   const [copied, setCopied] = useState(false)
   // Set once "저장" was pressed here: the outfit is finished (private at first) and who sees it can be switched.
   const [done, setDone] = useState<'HIDDEN' | 'PUBLISHED' | null>(null)
+  // What was on the screen when "임시저장" last worked. The "저장했습니다" note shows until something is changed.
+  const [keptAs, setKeptAs] = useState<string | null>(null)
   // The id this page just created itself: the route changes to /editor/<id>, but nothing needs loading.
   const createdHere = useRef<string | null>(null)
   // For the automatic save: which outfit the fields below belong to, what the server has, and whether a save is running.
@@ -180,6 +182,7 @@ export default function OutfitEditorPage() {
 
   async function run(after?: (saved: Outfit) => Promise<void>) {
     setError(null)
+    setKeptAs(null)
     setBusy(true)
     try {
       const saved = await persist()
@@ -189,6 +192,12 @@ export default function OutfitEditorPage() {
     } finally {
       setBusy(false)
     }
+  }
+
+  /** "임시저장": saves what is on the screen and says so. */
+  function keep() {
+    const shown = fingerprint(title, items, genders, seasons, styles)
+    return run(async () => setKeptAs(shown))
   }
 
   /** "저장": saves what is on the screen and finishes it as private. */
@@ -216,6 +225,13 @@ export default function OutfitEditorPage() {
 
   if (loading) return <p>불러오는 중…</p>
 
+  // Shown under the buttons until something is changed after "임시저장".
+  const keptNote = !done && keptAs === fingerprint(title, items, genders, seasons, styles) && (
+    <p role="status" className="kept-note">
+      저장했습니다. <Link to="/mine">내 코디 보기</Link>
+    </p>
+  )
+
   return (
     <section className={editable ? 'editor' : 'editor read-only'}>
       <div className="editor-main editor-top">
@@ -231,7 +247,7 @@ export default function OutfitEditorPage() {
           genders={genders}
           seasons={seasons}
           styles={styles}
-          disabled={!editable}
+          disabled={!editable || copied}
           onGenders={setGenders}
           onSeasons={setSeasons}
           onStyles={setStyles}
@@ -267,16 +283,19 @@ export default function OutfitEditorPage() {
           <div className="editor-actions">
             <div className="editor-buttons">
               {!copied && (
-                <button disabled={busy || !!done} onClick={() => void run()}>
+                <button disabled={busy || !!done} onClick={() => void keep()}>
                   임시저장
                 </button>
               )}
-              <button disabled={busy || !!done} className="primary" onClick={() => void (copied ? run() : finish())}>
+              <button disabled={busy || !!done} className="primary" onClick={() => void (copied ? keep() : finish())}>
                 저장
               </button>
             </div>
             {copied ? (
-              <p>가져온 코디는 복사로 저장되며 공개할 수 없습니다</p>
+              <>
+                <p>가져온 코디는 복사로 저장되며 공개할 수 없습니다</p>
+                {keptNote}
+              </>
             ) : (
               <>
                 <div className="visibility" role="group" aria-label="공개 설정">
@@ -291,11 +310,11 @@ export default function OutfitEditorPage() {
                     {done === 'PUBLISHED' ? '공개로 저장했습니다.' : '비공개로 저장했습니다.'} <Link to="/mine">내 코디 보기</Link>
                   </p>
                 ) : (
-                  <p className="autosave-hint">저장하면 공개로 바꿀 수 있고, 내용은 더 수정할 수 없습니다.</p>
+                  <p className="autosave-hint">저장하면 더 수정할 수 없습니다.</p>
                 )}
+                {keptNote}
               </>
             )}
-            {!done && <p className="autosave-hint">저장하지 않고 나가면 자동으로 임시저장됩니다.</p>}
           </div>
         )}
       </div>

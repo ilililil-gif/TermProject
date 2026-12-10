@@ -183,9 +183,11 @@ export default function PublicFeedPage() {
                 <Heart filled={o.likedByMe} />
               </button>
             )}
-            <div className="actions">
-              <button onClick={() => void copy(o)}>가져오기</button>
-            </div>
+            {o.ownerId !== user?.id && (
+              <div className="actions">
+                <button onClick={() => void copy(o)}>가져오기</button>
+              </div>
+            )}
           </PublicOutfitCard>
         ))}
       </ul>

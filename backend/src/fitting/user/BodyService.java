@@ -17,7 +17,7 @@ import fitting.user.FigureDtos.FigureResponse;
 public class BodyService {
 
 	static final int MAX_FIGURES = 5;
-	static final int MAX_NAME = 20;
+	static final int MAX_NAME = 5;
 
 	private final BodyFigureRepository figures;
 

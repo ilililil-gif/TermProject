@@ -19,7 +19,6 @@ import fitting.common.ApiException.NotFoundException;
 import fitting.common.ApiException.ValidationException;
 import fitting.outfit.OutfitDtos.OutfitItemRequest;
 import fitting.outfit.OutfitDtos.OutfitRequest;
-import fitting.outfit.OutfitDtos.TagsRequest;
 import fitting.outfit.Outfit.OutfitStatus;
 import fitting.outfit.OutfitItem.Category;
 import fitting.user.User.Role;
@@ -69,15 +68,10 @@ public class OutfitService {
 		validate(request);
 		outfit.rename(request.title().strip());
 		outfit.replaceItems(toItems(request));
-		outfit.tag(request.seasons(), request.styles(), request.genders());
-		return outfit;
-	}
-
-	/** Seasons, styles and genders only sort an outfit, so its owner may change them in any status, unlike the clothes. */
-	public Outfit retag(User actor, Long id, TagsRequest request) {
-		Outfit outfit = load(id);
-		requireOwner(actor, outfit, "본인의 코디만 수정할 수 있습니다.");
-		outfit.tag(request.seasons(), request.styles(), request.genders());
+		// A copy keeps the tags of the outfit it came from.
+		if (!outfit.isCopy()) {
+			outfit.tag(request.seasons(), request.styles(), request.genders());
+		}
 		return outfit;
 	}
 
@@ -313,10 +307,10 @@ public class OutfitService {
 		if (item.title() == null || item.title().isBlank() || item.title().strip().length() > MAX_ITEM_TITLE) {
 			throw new ValidationException("옷 이름은 1~" + MAX_ITEM_TITLE + "자여야 합니다.");
 		}
-		// The image is shown with <img src>, so only https pictures or our own bundled /demo/ pictures are accepted.
+		// The image is shown with <img src>, so only https pictures, our own bundled /demo/ pictures or cut-outs made here are accepted.
 		String image = item.imageUrl();
 		boolean imageOk = image != null && image.length() <= MAX_URL
-				&& (image.startsWith("https://") || image.startsWith("/demo/"));
+				&& (image.startsWith("https://") || image.startsWith("/demo/") || image.matches("/api/cutouts/[0-9]{1,18}"));
 		if (!imageOk) {
 			throw new ValidationException("옷 이미지 주소가 올바르지 않습니다.");
 		}

@@ -7,10 +7,9 @@ type Typed = Record<BodyKey, string>
 
 const BLANK = Object.fromEntries(BODY_FIELDS.map((f) => [f.key, ''])) as Typed
 
-const TYPES: { value: BodyType | null; label: string }[] = [
+const TYPES: { value: BodyType; label: string }[] = [
   { value: 'MALE', label: '남성형' },
   { value: 'FEMALE', label: '여성형' },
-  { value: null, label: '선택 안 함' },
 ]
 
 const toTyped = (body: Body): Typed =>
@@ -28,6 +27,13 @@ const toBody = (typed: Typed, type: BodyType | null): Body => ({
   type,
 })
 
+/** The first of 체형1, 체형2, … that no stored body uses. */
+const nextName = (figures: Figure[]) => {
+  let n = 1
+  while (figures.some((f) => f.name === `체형${n}`)) n++
+  return `체형${n}`
+}
+
 /**
  * Up to five named bodies and the figure the chosen one draws. The figure follows the typing; saving stores the numbers.
  * The form edits one body at a time, and switching to another drops what was not saved.
@@ -39,8 +45,8 @@ export default function BodySection() {
   const [selected, setSelected] = useState<number | null>(null)
   const [name, setName] = useState('')
   const [typed, setTyped] = useState<Typed>(BLANK)
-  const [type, setType] = useState<BodyType | null>(null)
-  const [color, setColor] = useState<'black' | 'white'>('black')
+  // A body is always one of the two; one stored without a type starts as the first.
+  const [type, setType] = useState<BodyType>('MALE')
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
@@ -52,7 +58,7 @@ export default function BodySection() {
     setSelected(figure?.id ?? null)
     setName(figure?.name ?? newName)
     setTyped(figure ? toTyped(figure.body) : BLANK)
-    setType(figure?.body.type ?? null)
+    setType(figure?.body.type ?? 'MALE')
     setError(null)
     setNotice(null)
     setAsking(false)
@@ -64,7 +70,7 @@ export default function BodySection() {
       .then((rows) => {
         if (cancelled) return
         setFigures(rows)
-        open(rows[0] ?? null, '나')
+        open(rows[0] ?? null, nextName(rows))
       })
       .catch((e) => !cancelled && setError(messageOf(e)))
     return () => {
@@ -114,7 +120,7 @@ export default function BodySection() {
       await api(`/api/auth/me/bodies/${selected}`, { method: 'DELETE' })
       const rest = figures.filter((f) => f.id !== selected)
       setFigures(rest)
-      open(rest[0] ?? null, '나')
+      open(rest[0] ?? null, nextName(rest))
       setNotice('체형을 삭제했습니다')
     } catch (err) {
       setAsking(false)
@@ -129,17 +135,13 @@ export default function BodySection() {
   return (
     <form onSubmit={save} aria-label="체형" className="body-section">
       <h3>체형</h3>
-      <p className="hint">
-        가족이나 친구 것까지 {MAX_FIGURES}개 저장할 수 있습니다. 치수는 모두 선택 입력이고, 비운 칸은 평균 비율로 그립니다. 나만 볼 수
-        있고 탈퇴하면 함께 삭제됩니다.
-      </p>
       <div className="body-picker" role="group" aria-label="저장한 체형">
         {figures?.map((f) => (
           <button type="button" key={f.id} aria-pressed={selected === f.id} disabled={busy} onClick={() => open(f)}>
             {f.name}
           </button>
         ))}
-        <button type="button" aria-pressed={ready && selected === null} disabled={!ready || busy || full} onClick={() => open(null)}>
+        <button type="button" aria-pressed={ready && selected === null} disabled={!ready || busy || full} onClick={() => open(null, nextName(figures ?? []))}>
           + 새 체형
         </button>
         {full && <span>{MAX_FIGURES}개를 모두 사용했습니다</span>}
@@ -148,9 +150,8 @@ export default function BodySection() {
         체형 이름
         <input
           value={name}
-          maxLength={20}
-          placeholder="예: 나, 엄마, 친구"
-          disabled={!ready}
+          maxLength={5}
+                    disabled={!ready}
           onChange={(e) => {
             setName(e.target.value)
             edited()
@@ -192,15 +193,7 @@ export default function BodySection() {
           ))}
         </div>
         <div className="body-preview">
-          <Silhouette body={toBody(typed, type)} color={color} />
-          <div role="group" aria-label="실루엣 색">
-            <button type="button" aria-pressed={color === 'black'} onClick={() => setColor('black')}>
-              검정
-            </button>
-            <button type="button" aria-pressed={color === 'white'} onClick={() => setColor('white')}>
-              흰색
-            </button>
-          </div>
+          <Silhouette body={toBody(typed, type)} color="black" />
         </div>
       </div>
       {error && <p role="alert">{error}</p>}
@@ -222,7 +215,7 @@ export default function BodySection() {
           </button>
           {selected !== null && (
             <button type="button" disabled={busy} onClick={() => setAsking(true)}>
-              이 체형 삭제
+              체형 삭제
             </button>
           )}
         </div>

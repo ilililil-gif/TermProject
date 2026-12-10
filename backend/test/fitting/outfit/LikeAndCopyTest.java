@@ -17,7 +17,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import fitting.outfit.OutfitService.FeedSort;
-import fitting.outfit.OutfitDtos.TagsRequest;
 import fitting.support.DatabaseCleaner;
 import fitting.user.User;
 import fitting.user.UserRepository;
@@ -98,15 +97,20 @@ class LikeAndCopyTest {
 	}
 
 	@Test
-	void retag_publishedOutfit_onlyByItsOwner() {
+	void copy_savingKeepsTheTagsOfTheOriginal() {
 		Outfit o = published("공개 코디");
-		TagsRequest request = new TagsRequest(List.of(Season.WINTER), List.of(Style.STREET), List.of(Gender.MALE));
+		o.tag(List.of(Season.FALL), List.of(Style.CASUAL), List.of(Gender.FEMALE));
+		outfits.save(o);
+		Outfit copy = service.copy(other, o.getId());
 
-		assertThatThrownBy(() -> service.retag(other, o.getId(), request)).isInstanceOf(ForbiddenException.class);
-		Outfit changed = service.retag(owner, o.getId(), request);
+		Outfit saved = service.update(other, copy.getId(), new OutfitRequest("바꾼 제목", List.of(
+				new OutfitItemRequest(Category.TOP, "티", "https://img.example.com/t.png", null, null, 0.5, 0.3, 0.6)),
+				List.of(Season.WINTER), List.of(Style.STREET), List.of(Gender.MALE)));
 
-		assertThat(changed.getSeasons()).containsExactly(Season.WINTER);
-		assertThat(changed.getStyles()).containsExactly(Style.STREET);
+		assertThat(saved.getTitle()).isEqualTo("바꾼 제목");
+		assertThat(saved.getSeasons()).containsExactly(Season.FALL);
+		assertThat(saved.getStyles()).containsExactly(Style.CASUAL);
+		assertThat(saved.getGenders()).containsExactly(Gender.FEMALE);
 	}
 
 	@Test

@@ -35,7 +35,7 @@ function PictureCard({ summary, onDeleted }: { summary: AiPictureSummary; onDele
       {image ? <img src={image} alt={`${summary.outfitTitle} 착용 사진`} /> : <p className="picture-wait">{error ?? '불러오는 중…'}</p>}
       <p className="title">{summary.outfitTitle}</p>
       <p className="byline">
-        {summary.bodyName && <span>{summary.bodyName} 체형 · </span>}
+        {summary.bodyName && <span>{summary.bodyName} · </span>}
         <MadeOn createdAt={summary.createdAt} />
       </p>
       {image && error && <p role="alert">{error}</p>}
@@ -85,7 +85,7 @@ export default function PicturesPage() {
       <div className="page-head">
         <h2>착용 사진</h2>
       </div>
-      <p className="hint">AI 합성에서 저장한 체형을 골라 만든 사진이 여기에 저장됩니다. 나만 볼 수 있습니다.</p>
+      <p className="hint">AI 체형 피팅에서 저장한 체형을 골라 만든 사진이 여기에 저장됩니다. 나만 볼 수 있습니다.</p>
       {error && <p role="alert">{error}</p>}
       {pictures === null && <p className="empty">불러오는 중…</p>}
       {pictures?.length === 0 && !error && (

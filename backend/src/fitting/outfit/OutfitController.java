@@ -18,7 +18,6 @@ import fitting.common.CurrentUser;
 import fitting.user.User;
 import fitting.outfit.OutfitDtos.OutfitRequest;
 import fitting.outfit.OutfitDtos.OutfitResponse;
-import fitting.outfit.OutfitDtos.TagsRequest;
 import fitting.outfit.OutfitService.FeedSort;
 
 /** Thin HTTP layer: every rule lives in OutfitService. */
@@ -72,12 +71,6 @@ public class OutfitController {
 	public OutfitResponse update(@PathVariable Long id, @RequestBody OutfitRequest request) {
 		User actor = currentUser.require();
 		return toResponse(service.update(actor, id, request), actor);
-	}
-
-	@PutMapping("/{id}/tags")
-	public OutfitResponse retag(@PathVariable Long id, @RequestBody TagsRequest request) {
-		User actor = currentUser.require();
-		return toResponse(service.retag(actor, id, request), actor);
 	}
 
 	@DeleteMapping("/{id}")

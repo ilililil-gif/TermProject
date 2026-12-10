@@ -17,7 +17,13 @@ const item: CatalogItem = {
 
 function mockItems(status: number, body: unknown) {
   // "전체" asks once per kind, so every call needs an answer of its own.
-  const fn = vi.fn().mockImplementation(async () => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }))
+  const fn = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+    // the cut-out answers with the same address, so the other tests see the picture they typed
+    if (String(url).endsWith('/api/ai/cutout')) {
+      return new Response(JSON.stringify({ imageUrl: JSON.parse(String(init?.body)).imageUrl }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }
+    return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+  })
   vi.stubGlobal('fetch', fn)
   return fn
 }
@@ -133,6 +139,70 @@ describe('CatalogPanel: what has to be filled in', () => {
     await userEvent.type(screen.getByLabelText('가격'), '1000')
     await userEvent.click(screen.getByRole('button', { name: '상의에 추가' }))
     expect(onPick.mock.calls[0][0]).toMatchObject({ linkUrl: 'https://www.musinsa.com/products/7345526' })
+  })
+})
+
+describe('CatalogPanel: cutting the garment out of a photo', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  const photo = 'https://image.msscdn.net/thumbnails/images/goods_img/20260101/7345526/a_500.jpg'
+
+  function mockCutout(status: number, body: unknown) {
+    const fn = vi.fn().mockImplementation(async (url: string) => {
+      if (String(url).endsWith('/api/ai/cutout')) {
+        return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+      }
+      return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } })
+    })
+    vi.stubGlobal('fetch', fn)
+    return fn
+  }
+
+  async function fill() {
+    await userEvent.click(screen.getByText('이미지 주소로 상품 추가'))
+    await userEvent.type(screen.getByLabelText('이미지 주소'), photo)
+    await userEvent.type(screen.getByLabelText('상품명'), '후드')
+    await userEvent.type(screen.getByLabelText('가격'), '1000')
+  }
+  const add = () => userEvent.click(screen.getByRole('button', { name: '상의에 추가' }))
+
+  it('adding_cutsTheKindOfTheTab_andTheItemUsesTheCutPicture', async () => {
+    const fn = mockCutout(200, { imageUrl: '/api/cutouts/12' })
+    const onPick = vi.fn()
+    render(<CatalogPanel onPick={onPick} />)
+    await fill()
+    await add()
+    await waitFor(() => expect(onPick).toHaveBeenCalled())
+    const call = fn.mock.calls.find((c) => String(c[0]).endsWith('/api/ai/cutout'))!
+    expect(JSON.parse(String(call[1].body))).toEqual({ imageUrl: photo, category: 'TOP' })
+    // the picture is the cut-out, the product link still comes from the original Musinsa address
+    expect(onPick.mock.calls[0][0]).toMatchObject({ imageUrl: '/api/cutouts/12', linkUrl: 'https://www.musinsa.com/products/7345526' })
+    // it survives a reload of the list of added items
+    expect(Object.values({ ...localStorage }).join()).toContain('/api/cutouts/12')
+  })
+
+  it('adding_unchecked_usesThePhotoAsItIs_andAsksNoAi', async () => {
+    const fn = mockCutout(200, { imageUrl: '/api/cutouts/12' })
+    const onPick = vi.fn()
+    render(<CatalogPanel onPick={onPick} />)
+    await fill()
+    await userEvent.click(screen.getByRole('checkbox', { name: /누끼 따기/ }))
+    await add()
+    expect(onPick.mock.calls[0][0]).toMatchObject({ imageUrl: photo })
+    expect(fn.mock.calls.some((c) => String(c[0]).endsWith('/api/ai/cutout'))).toBe(false)
+  })
+
+  it('adding_failedCut_showsTheMessage_andAddsNothing', async () => {
+    mockCutout(429, { code: 'QUOTA', message: '오늘의 AI 체형 피팅 횟수(5회)를 모두 사용했습니다.' })
+    const onPick = vi.fn()
+    render(<CatalogPanel onPick={onPick} />)
+    await fill()
+    await add()
+    expect(await screen.findByRole('alert')).toHaveTextContent('모두 사용했습니다')
+    expect(onPick).not.toHaveBeenCalled()
   })
 })
 

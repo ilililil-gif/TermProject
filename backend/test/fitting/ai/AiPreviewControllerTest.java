@@ -121,7 +121,7 @@ class AiPreviewControllerTest {
 		@SuppressWarnings("unchecked")
 		ArgumentCaptor<List<GeminiImageClient.InputImage>> images = ArgumentCaptor.forClass(List.class);
 		verify(gemini).generate(anyString(), images.capture());
-		assertThat(images.getValue()).extracting(GeminiImageClient.InputImage::label).containsExactly("TOP", "BOTTOM", "SHOES");
+		assertThat(images.getValue()).extracting(GeminiImageClient.InputImage::label).containsExactly("BODY SHAPE (proportions only)", "TOP", "BOTTOM", "SHOES");
 		assertThat(images.getValue()).allSatisfy(i -> {
 			assertThat(i.bytes()).isNotEmpty();
 			assertThat(i.mimeType()).isEqualTo("image/png");
@@ -225,12 +225,13 @@ class AiPreviewControllerTest {
 	}
 
 	@Test
-	void preview_withoutUseBody_sendsTheMannequinPrompt_andNoMeasurements() throws Exception {
+	void preview_withoutBodyId_usesAverageProportions_notTheSavedBody() throws Exception {
 		figure(owner, "나", new BodyDto(181.0, null, null, null, null, null, null, null, null, null, null));
 
 		previewWith(outfitWithDemoItems().getId(), ownerToken, "{}").andExpect(status().isOk());
 
-		assertThat(sentPrompt()).isEqualTo(AiPreviewService.PROMPT);
+		assertThat(sentPrompt()).contains("store mannequin", "height 166.0 cm", "weight 65.0 kg")
+				.doesNotContain("181");
 	}
 
 	@Test
@@ -240,8 +241,8 @@ class AiPreviewControllerTest {
 
 		previewWith(o.getId(), ownerToken, "{}").andExpect(status().isOk());
 
-		assertThat(sentPrompt()).startsWith(AiPreviewService.PROMPT).contains("white short-sleeved T-shirt")
-				.doesNotContain("black full-length", "white sneakers");
+		assertThat(sentPrompt()).contains("store mannequin", "white short-sleeved T-shirt")
+				.doesNotContain("blue denim jeans", "white sneakers");
 	}
 
 	@Test
@@ -253,7 +254,7 @@ class AiPreviewControllerTest {
 		previewWith(o.getId(), otherToken, "{\"bodyId\":" + mine + ",\"color\":\"black\"}").andExpect(status().isOk());
 
 		assertThat(sentPrompt()).contains("solid matte black", "height 162.5 cm", "weight 55.0 kg",
-				"waist circumference 68.0 cm").doesNotContain("199", "shoulder width", "hip circumference", "우리 엄마");
+				"waist circumference 68.0 cm").doesNotContain("199", "우리 엄마");
 	}
 
 	@Test
@@ -275,7 +276,7 @@ class AiPreviewControllerTest {
 
 		assertThat(sentPrompt()).contains("female-typical build", "chest circumference 88.0 cm",
 				"arm length (shoulder to wrist) 57.0 cm", "thigh circumference 52.5 cm",
-				"back length (base of neck to waist) 39.0 cm").doesNotContain("height");
+				"back length (base of neck to waist) 39.0 cm", "height 161.0 cm");
 	}
 
 	@Test
@@ -329,17 +330,31 @@ class AiPreviewControllerTest {
 	}
 
 	@Test
-	void preview_emptyOrSomeoneElsesBody_isRefused_andCostsNothing() throws Exception {
+	void preview_someoneElsesBody_isRefused_andCostsNothing() throws Exception {
 		Long id = outfitWithDemoItems().getId();
-		long empty = figure(owner, "빈 체형", null);
 		long theirs = figure(other, "남", new BodyDto(170.0, null, null, null, null, null, null, null, null, null, null));
 
-		previewWith(id, ownerToken, "{\"bodyId\":" + empty + "}").andExpect(status().isBadRequest());
 		previewWith(id, ownerToken, "{\"bodyId\":" + theirs + "}").andExpect(status().isNotFound());
 
 		verify(gemini, never()).generate(anyString(), any());
 		mvc.perform(get("/api/ai/status").header("Authorization", "Bearer " + ownerToken))
 				.andExpect(jsonPath("$.remainingToday").value(2));
+	}
+
+	@Test
+	void preview_withoutBodyId_usesTheChosenAverage() throws Exception {
+		previewWith(outfitWithDemoItems().getId(), ownerToken, "{\"average\":\"FEMALE\"}").andExpect(status().isOk());
+
+		assertThat(sentPrompt()).contains("female-typical build", "height 160.0 cm", "weight 57.0 kg");
+	}
+
+	@Test
+	void preview_bodyWithNothingEntered_isFilledWithAverages() throws Exception {
+		long empty = figure(owner, "빈 체형", null);
+
+		previewWith(outfitWithDemoItems().getId(), ownerToken, "{\"bodyId\":" + empty + "}").andExpect(status().isOk());
+
+		assertThat(sentPrompt()).contains("height 170.0 cm", "waist circumference 76.0 cm");
 	}
 
 	private long figure(User user, String name, BodyDto values) {
@@ -356,5 +371,27 @@ class AiPreviewControllerTest {
 	@Test
 	void status_withoutToken_returns401() throws Exception {
 		mvc.perform(get("/api/ai/status")).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void preview_useBody_sendsTheSilhouetteFirst_alsoWithoutABody() throws Exception {
+		long mine = figure(owner, "나", new BodyDto(170.0, null, null, null, null, null, null, null, null, null, null));
+		Long id = outfitWithDemoItems().getId();
+
+		previewWith(id, ownerToken, "{\"bodyId\":" + mine + "}").andExpect(status().isOk());
+		previewWith(id, ownerToken, "{}").andExpect(status().isOk());
+
+		ArgumentCaptor<List<GeminiImageClient.InputImage>> sent = ArgumentCaptor.forClass(List.class);
+		verify(gemini, org.mockito.Mockito.times(2)).generate(anyString(), sent.capture());
+		List<GeminiImageClient.InputImage> withBody = sent.getAllValues().get(0);
+		assertThat(withBody).hasSize(4);
+		assertThat(withBody.get(0).label()).startsWith("BODY SHAPE");
+		assertThat(withBody.get(0).bytes()).startsWith((byte) 0x89, (byte) 'P', (byte) 'N', (byte) 'G');
+		assertThat(sent.getAllValues().get(1)).hasSize(4).first().extracting(i -> i.label()).asString().startsWith("BODY SHAPE");
+		ArgumentCaptor<String> prompts = ArgumentCaptor.forClass(String.class);
+		verify(gemini, org.mockito.Mockito.times(2)).generate(prompts.capture(), any());
+		assertThat(prompts.getAllValues().get(0)).contains("BODY SHAPE").doesNotContain("%s");
+		assertThat(prompts.getAllValues().get(1)).contains("BODY SHAPE");
 	}
 }

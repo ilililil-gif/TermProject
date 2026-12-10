@@ -20,9 +20,6 @@ public final class OutfitDtos {
 		}
 	}
 
-	public record TagsRequest(List<Season> seasons, List<Style> styles, List<Gender> genders) {
-	}
-
 	/**
 	 * x, y (0..1) and scale (0.05..2) are a placement kept for compatibility: the screens no longer draw the outfit on a
 	 * mannequin, so clients send fixed defaults.

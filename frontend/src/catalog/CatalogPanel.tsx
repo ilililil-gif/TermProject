@@ -27,6 +27,9 @@ export default function CatalogPanel({ onPick, picked = [], onFree }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [custom, setCustom] = useState<CustomItemInput>(EMPTY_CUSTOM)
   const [customError, setCustomError] = useState<string | null>(null)
+  // Whether adding also has the AI cut this kind of garment out of the photo, and the wait for that.
+  const [cutOut, setCutOut] = useState(true)
+  const [cutting, setCutting] = useState(false)
   // What the user added by hand is listed above the example items of its category.
   const [added, setAdded] = useState<CatalogItem[]>(loadCustomItems)
   // Example items deleted here are only hidden in this browser.
@@ -63,18 +66,35 @@ export default function CatalogPanel({ onPick, picked = [], onFree }: Props) {
 
   const autoLink = musinsaProductLink(custom.imageUrl) !== null
 
-  function addCustom(e: FormEvent) {
+  async function addCustom(e: FormEvent) {
     e.preventDefault()
     // The link field is not shown for a Musinsa picture, so whatever was typed there before does not count.
+    // Everything is checked before the AI is asked, so a typo costs nothing.
     const result = buildCustomItem(category, autoLink ? { ...custom, linkUrl: '' } : custom)
     if ('error' in result) {
       setCustomError(result.error)
       return
     }
     setCustomError(null)
+    let item = result.item
+    if (cutOut) {
+      setCutting(true)
+      try {
+        const made = await api<{ imageUrl: string }>('/api/ai/cutout', {
+          method: 'POST',
+          json: { imageUrl: item.imageUrl, category: item.category },
+        })
+        item = { ...item, imageUrl: made.imageUrl }
+      } catch (err) {
+        setCustomError(messageOf(err))
+        return
+      } finally {
+        setCutting(false)
+      }
+    }
     setCustom(EMPTY_CUSTOM)
-    setAdded(rememberCustomItem(result.item))
-    onPick(result.item)
+    setAdded(rememberCustomItem(item))
+    onPick(item)
   }
 
   const listed = [
@@ -124,7 +144,11 @@ export default function CatalogPanel({ onPick, picked = [], onFree }: Props) {
             <input
               placeholder="https://"
               value={custom.imageUrl}
-              onChange={(e) => setCustom({ ...custom, imageUrl: e.target.value })}
+              onChange={(e) => {
+                setCustom({ ...custom, imageUrl: e.target.value })
+                // an error about the old address must not stay under the new one
+                setCustomError(null)
+              }}
             />
           </label>
           <label>
@@ -146,8 +170,13 @@ export default function CatalogPanel({ onPick, picked = [], onFree }: Props) {
             )
           )}
           {customError && <p role="alert">{customError}</p>}
-          <button type="submit">
-            {CATEGORY_LABEL[category]}에 추가
+          <label className="cut-option">
+            <input type="checkbox" checked={cutOut} onChange={(e) => setCutOut(e.target.checked)} />
+            AI로 {CATEGORY_LABEL[category]}만 누끼 따기
+          </label>
+          <p className="hint">{cutOut ? '추가할 때마다 요금이 발생하고 하루 AI 횟수에 포함됩니다.' : '사진을 그대로 사용합니다.'}</p>
+          <button type="submit" disabled={cutting}>
+            {cutting ? '누끼 따는 중… (최대 1분)' : `${CATEGORY_LABEL[category]}에 추가`}
           </button>
         </form>
       </details>

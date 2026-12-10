@@ -169,7 +169,9 @@ div.empty p { margin-bottom: 20px; }
 .view { display: grid; grid-template-columns: minmax(280px, 440px) 1fr; gap: 56px; align-items: start; }
 @media (max-width: 800px) { .view { grid-template-columns: 1fr; gap: 28px; } }
 .view h2 { font-size: clamp(26px, 3.5vw, 34px); letter-spacing: -0.04em; }
-.view .byline { color: var(--mute); margin: 8px 0 28px; }
+.view-meta { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 12px 0 24px; padding: 14px 0; border-top: 1px solid var(--surface); border-bottom: 1px solid var(--surface); }
+.view-meta dt { font-size: 12px; color: var(--mute); margin-bottom: 2px; }
+.view-meta dd { margin: 0; font-size: 16px; font-weight: 600; }
 .view .buttons { display: flex; gap: 10px; flex-wrap: wrap; }
 
 /* ---------- AI preview ---------- */
@@ -402,10 +404,8 @@ main:focus { outline: none; }
 .nickname-input::placeholder { font-size: 12px; }
 
 .outfit-tags { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 6px 0; padding: 0; }
-.outfit-tags li { padding: 1px 8px; font-size: 12px; color: var(--mute); background: var(--surface); border-radius: 999px; }
+.outfit-tags li { display: inline-flex; flex-wrap: wrap; gap: 0 6px; padding: 1px 10px; font-size: 12px; color: var(--ink); background: var(--surface); border-radius: 999px; }
 .feed-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 20px; }
-.tag-editor { margin-bottom: 20px; }
-.tag-editor > button { padding: 5px 12px; font-size: 13px; }
 
 .owner-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .owner-link:hover { color: var(--ink); }
@@ -434,6 +434,7 @@ main:focus { outline: none; }
 .editor .outfit-info .total strong { font-size: 22px; font-variant-numeric: tabular-nums; }
 /* At the foot of the page, across both columns. */
 .editor-actions .autosave-hint { font-size: 13px; }
+.editor-actions .kept-note { margin: 8px 0 0; font-weight: 600; color: var(--ink); }
 
 .catalog-list .free-card { height: 100%; min-height: 150px; justify-content: center; background: none; border: 1px dashed var(--line); }
 .catalog-list .free-card span { color: var(--mute); }
@@ -441,3 +442,7 @@ main:focus { outline: none; }
 .title-count { margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--mute); }
 .editor .outfit-info .price-edit { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; }
 .editor .outfit-info .price-edit input { width: 84px; padding: 3px 8px; text-align: right; font-size: 13px; }
+.outfit-tags .tag-name { color: var(--mute); }
+.outfit-tags .empty-tag { color: var(--mute); }
+.custom-add .cut-option { flex-direction: row; align-items: center; gap: 8px; }
+.custom-add .cut-option input { width: auto; }

@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, apiPublic, messageOf, type Outfit } from '../api'
 import { useAuth, useLoginGate } from '../user/auth'
 import AiPreviewPanel from '../ai/AiPreviewPanel'
 import { MadeOn, OutfitInfo, OutfitThumb, OwnerLink } from './outfitViews'
 import { Tags } from './tags'
-import TagEditor from './TagEditor'
 
 export default function OutfitViewPage() {
   const { id } = useParams()
@@ -49,16 +48,32 @@ export default function OutfitViewPage() {
           </div>
           <div>
             <h2>{outfit.title}</h2>
-            <p className="byline">
-              by <OwnerLink outfit={outfit} /> · <span>♥ {outfit.likeCount}</span> · <MadeOn createdAt={outfit.createdAt} label />
-            </p>
-            {mine ? (
-              <TagEditor key={outfit.id} outfit={outfit} onSaved={setOutfit} />
-            ) : (
-              <Tags genders={outfit.genders} seasons={outfit.seasons} styles={outfit.styles} />
-            )}
+            <dl className="view-meta">
+              <div>
+                <dt>작성자</dt>
+                <dd>
+                  <OwnerLink outfit={outfit} />
+                </dd>
+              </div>
+              <div>
+                <dt>좋아요</dt>
+                <dd>♥ {outfit.likeCount}</dd>
+              </div>
+              <div>
+                <dt>만든 날</dt>
+                <dd>
+                  <MadeOn createdAt={outfit.createdAt} />
+                </dd>
+              </div>
+            </dl>
+            <Tags genders={outfit.genders} seasons={outfit.seasons} styles={outfit.styles} />
             <OutfitInfo items={outfit.items} showFree />
             <div className="buttons">
+              {mine && outfit.status === 'DRAFT' && !outfit.copied && (
+                <Link to={`/editor/${outfit.id}`} className="btn primary">
+                  수정
+                </Link>
+              )}
               {!mine && outfit.status === 'PUBLISHED' && (
                 <button
                   aria-pressed={outfit.likedByMe}
@@ -72,18 +87,20 @@ export default function OutfitViewPage() {
                   {outfit.likedByMe ? '좋아요 취소' : '좋아요'}
                 </button>
               )}
-              <button
-                className="primary"
-                onClick={() =>
-                  requireLogin() &&
-                  void act(async () => {
-                    const copied = await api<Outfit>(`/api/outfits/${outfit.id}/copy`, { method: 'POST' })
-                    navigate(`/editor/${copied.id}`)
-                  })
-                }
-              >
-                가져오기
-              </button>
+              {!mine && (
+                <button
+                  className="primary"
+                  onClick={() =>
+                    requireLogin() &&
+                    void act(async () => {
+                      const copied = await api<Outfit>(`/api/outfits/${outfit.id}/copy`, { method: 'POST' })
+                      navigate(`/editor/${copied.id}`)
+                    })
+                  }
+                >
+                  가져오기
+                </button>
+              )}
               {canHide && (
                 <button
                   onClick={() =>

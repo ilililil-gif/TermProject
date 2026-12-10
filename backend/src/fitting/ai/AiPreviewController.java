@@ -18,6 +18,12 @@ import fitting.ai.AiDtos.AiPictureSummary;
 import fitting.ai.AiDtos.AiPreviewRequest;
 import fitting.ai.AiDtos.AiPreviewResponse;
 import fitting.ai.AiDtos.AiStatusResponse;
+import fitting.ai.AiDtos.CutoutRequest;
+import fitting.ai.AiDtos.CutoutResponse;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api")
@@ -27,8 +33,10 @@ public class AiPreviewController {
 	private final CurrentUser currentUser;
 
 	private final AiPictureService pictures;
+	private final CutoutService cutouts;
 
-	public AiPreviewController(AiPreviewService service, AiPictureService pictures, CurrentUser currentUser) {
+	public AiPreviewController(AiPreviewService service, AiPictureService pictures, CurrentUser currentUser, CutoutService cutouts) {
+		this.cutouts = cutouts;
 		this.pictures = pictures;
 		this.service = service;
 		this.currentUser = currentUser;
@@ -53,6 +61,18 @@ public class AiPreviewController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void deletePicture(@PathVariable Long id) {
 		pictures.delete(currentUser.require(), id);
+	}
+
+	@PostMapping("/ai/cutout")
+	public CutoutResponse cutout(@RequestBody CutoutRequest request) {
+		return new CutoutResponse(cutouts.make(currentUser.require(), request.imageUrl(), request.category()));
+	}
+
+	/** Public: the picture is part of outfits that anyone may see. */
+	@GetMapping("/cutouts/{id}")
+	public ResponseEntity<byte[]> cutout(@PathVariable Long id) {
+		return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG)
+				.cacheControl(CacheControl.maxAge(7, TimeUnit.DAYS).cachePublic()).body(cutouts.picture(id));
 	}
 
 	@PostMapping("/outfits/{id}/ai-preview")
