@@ -6,7 +6,6 @@ import java.util.Arrays;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Comparator;
@@ -32,7 +31,6 @@ import fitting.ai.AiDtos.AiPreviewRequest;
 import fitting.ai.AiDtos.AiPreviewResponse;
 import fitting.ai.AiDtos.AiStatusResponse;
 import fitting.common.ApiException.InvalidStateException;
-import fitting.common.ApiException.QuotaExceededException;
 import fitting.common.ApiException.UnavailableException;
 import fitting.common.ApiException.ValidationException;
 import fitting.ai.GeminiImageClient.GeminiProperties;
@@ -42,14 +40,17 @@ import fitting.ai.GeminiImageClient.GeminiProperties;
  * the user (404), the feature must be configured (503), the outfit must have items (409), the user's daily limit must
  * not be used up (429), measurements must exist (404 for a body that is not the
  * caller's, 400 for one with nothing in it) if the caller picked a body, then the item pictures are collected (400/502) and the model is called (502 on failure). Only a
- * successful picture counts against the limit. A picture made on a saved body is also kept for the caller (AiPicture);
- * a picture without a saved body (average proportions) is not stored and goes back to the caller once.
+ * successful picture counts against the limit. Every picture is also kept for the caller (AiPicture); one made without a
+ * saved body (average proportions) is listed as "평균 남성", "평균 여성" or "평균 체형".
  * Not transactional on purpose: a 60 second HTTP call must not hold a database transaction.
  */
 @Service
 public class AiPreviewService {
 
 	private static final Logger log = LoggerFactory.getLogger(AiPreviewService.class);
+
+	/** A user keeps this many pictures; the oldest go first, so the table does not grow without end. */
+	static final int MAX_KEPT_PICTURES = 30;
 
 	/** The picture asked of the model. %s: colour, then the measurements (those not entered are filled with averages). */
 	private static final String BODY_PROMPT = "Create one realistic, full-body, front-facing product photo of a single "
@@ -70,6 +71,11 @@ public class AiPreviewService {
 	private static final BodyDto KOREAN_MALE = new BodyDto(172.0, 74.0, null, null, null, null, null, null, null, null, BodyType.MALE);
 	private static final BodyDto KOREAN_FEMALE = new BodyDto(160.0, 57.0, null, null, null, null, null, null, null, null, BodyType.FEMALE);
 
+	/** What the pictures list shows for a picture made without a saved body. */
+	private static String averageName(BodyType type) {
+		return type == null ? "평균 체형" : type == BodyType.MALE ? "평균 남성" : "평균 여성";
+	}
+
 	private static BodyDto average(BodyType type) {
 		if (type == null) {
 			return KOREAN_AVERAGE;
@@ -88,13 +94,13 @@ public class AiPreviewService {
 	private final GeminiImageClient gemini;
 	private final GeminiProperties properties;
 	private final ImageProxyService imageProxy;
-	private final AiPreviewRepository previews;
+	private final AiQuota quota;
 	private final Clock clock;
 	private final AiPictureRepository pictures;
 	private final CutoutService cutoutService;
 
 	public AiPreviewService(OutfitService outfits, GeminiImageClient gemini, GeminiProperties properties,
-			ImageProxyService imageProxy, AiPreviewRepository previews, Clock clock, BodyService bodies, AiPictureRepository pictures, CutoutService cutoutService) {
+			ImageProxyService imageProxy, AiQuota quota, Clock clock, BodyService bodies, AiPictureRepository pictures, CutoutService cutoutService) {
 		this.cutoutService = cutoutService;
 		this.pictures = pictures;
 		this.bodies = bodies;
@@ -102,13 +108,12 @@ public class AiPreviewService {
 		this.gemini = gemini;
 		this.properties = properties;
 		this.imageProxy = imageProxy;
-		this.previews = previews;
+		this.quota = quota;
 		this.clock = clock;
 	}
 
 	public AiStatusResponse status(User actor) {
-		int limit = properties.dailyLimit();
-		return new AiStatusResponse(properties.isConfigured(), limit, remaining(actor, limit));
+		return new AiStatusResponse(properties.isConfigured(), properties.dailyLimit(), quota.remaining(actor.getId()));
 	}
 
 	public AiPreviewResponse preview(User actor, Long outfitId, AiPreviewRequest request) {
@@ -119,19 +124,23 @@ public class AiPreviewService {
 		if (outfit.getItems().isEmpty()) {
 			throw new InvalidStateException("옷이 없는 코디는 AI 체형 피팅을 할 수 없습니다.");
 		}
-		int limit = properties.dailyLimit();
-		int remainingBefore = remaining(actor, limit);
-		if (remainingBefore <= 0) {
-			throw new QuotaExceededException("오늘의 AI 체형 피팅 횟수(" + limit + "회)를 모두 사용했습니다.");
+		AiPreview reservation = quota.reserve(actor.getId());
+		try {
+			return makePicture(actor, outfit, request);
+		} catch (RuntimeException e) {
+			quota.release(reservation); // only a picture that was made counts
+			throw e;
 		}
+	}
 
+	private AiPreviewResponse makePicture(User actor, Outfit outfit, AiPreviewRequest request) {
 		// The caller's own body (not the outfit owner's); without one the mannequin has average proportions.
 		FigureResponse figure = request == null || request.bodyId() == null ? null : bodies.get(actor, request.bodyId());
 		BodyDto body = BodySilhouette.filled(figure != null ? figure.body() : average(request == null ? null : request.average()));
 		String color = request == null ? null : request.color();
 		String prompt = prompt(body, color) + basics(outfit);
 
-		log.info("AI preview started: outfit={} items={}", outfitId, outfit.getItems().size());
+		log.info("AI preview started: outfit={} items={}", outfit.getId(), outfit.getItems().size());
 		List<GeminiImageClient.InputImage> images = new ArrayList<>();
 		images.add(new GeminiImageClient.InputImage("BODY SHAPE (proportions only)",
 				BodySilhouette.png(body, "black".equals(color)), "image/png"));
@@ -139,10 +148,10 @@ public class AiPreviewService {
 				.forEach(images::add);
 		GeminiImageClient.GeneratedImage generated = gemini.generate(prompt, images);
 
-		previews.save(new AiPreview(actor.getId(), Instant.now(clock)));
-		boolean saved = figure != null && keep(actor, outfit, figure.name(), generated);
+		String bodyName = figure != null ? figure.name() : averageName(request == null ? null : request.average());
+		boolean saved = keep(actor, outfit, bodyName, generated);
 		return new AiPreviewResponse(generated.mimeType(), Base64.getEncoder().encodeToString(generated.bytes()),
-				remainingBefore - 1, saved);
+				quota.remaining(actor.getId()), saved);
 	}
 
 	/** A failure to store must not lose a picture that was already paid for, so it is only logged. */
@@ -152,6 +161,10 @@ public class AiPreviewService {
 			pictures.save(new AiPicture(actor.getId(), outfit.getId(), outfit.getTitle(), bodyName,
 					generated.mimeType(),
 					generated.bytes(), Instant.now(clock)));
+			List<Long> kept = pictures.idsNewestFirst(actor.getId());
+			if (kept.size() > MAX_KEPT_PICTURES) {
+				pictures.deleteAllById(kept.subList(MAX_KEPT_PICTURES, kept.size()));
+			}
 			return true;
 		} catch (RuntimeException e) {
 			log.warn("AI picture could not be stored: outfit={}", outfit.getId(), e);
@@ -197,24 +210,19 @@ public class AiPreviewService {
 		}
 	}
 
-	private int remaining(User actor, int limit) {
-		Instant startOfDay = LocalDate.now(clock).atStartOfDay(clock.getZone()).toInstant();
-		long used = previews.countByUserIdAndCreatedAtGreaterThanEqual(actor.getId(), startOfDay);
-		return (int) Math.max(0, limit - used);
-	}
-
 	/** Bundled demo pictures come from the classpath (names are restricted), everything else goes through the safe proxy. */
 	private GeminiImageClient.InputImage load(OutfitItem item) {
 		String label = item.getCategory().name();
 		String url = item.getImageUrl();
 		if (url.startsWith("/demo/")) {
 			String name = url.substring("/demo/".length());
-			if (!name.matches("[A-Za-z0-9_-]+\\.png")) {
+			if (!name.matches("[A-Za-z0-9_-]+\\.(png|webp)")) {
 				throw new ValidationException("지원하지 않는 이미지 주소입니다.");
 			}
+			String mimeType = name.endsWith(".webp") ? "image/webp" : "image/png";
 			try {
 				return new GeminiImageClient.InputImage(label,
-						new ClassPathResource("static/demo/" + name).getContentAsByteArray(), "image/png");
+						new ClassPathResource("static/demo/" + name).getContentAsByteArray(), mimeType);
 			} catch (IOException e) {
 				throw new ValidationException("이미지를 찾을 수 없습니다.");
 			}

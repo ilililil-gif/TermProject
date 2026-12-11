@@ -36,6 +36,19 @@ describe('OutfitViewPage', () => {
     await waitFor(() => expect(button).toBeEnabled())
   })
 
+  it('view_hiddenByAdmin_onlyAnAdminSeesThePublishButton', async () => {
+    const hidden = outfit({ id: 5, title: '숨긴 코디', status: 'HIDDEN', ownerId: 2, ownerName: 'user2', hiddenByAdmin: true, items: [serverItem('TOP')] })
+    mockApi({ 'GET /api/auth/me': { status: 200, body: { ...me, role: 'ADMIN' } }, 'GET /api/outfits/5': { status: 200, body: hidden } })
+    const admin = renderApp('/outfits/5')
+    expect(await screen.findByRole('button', { name: '공개' })).toBeInTheDocument()
+    admin.unmount()
+
+    mockApi({ 'GET /api/auth/me': { status: 200, body: me }, 'GET /api/outfits/5': { status: 200, body: { ...hidden, ownerId: me.id } } })
+    renderApp('/outfits/5')
+    expect(await screen.findByText('숨긴 코디')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '공개' })).toBeNull()
+  })
+
   it('view_notFound_showsServerMessage', async () => {
     mockApi({
       'GET /api/auth/me': { status: 200, body: me },

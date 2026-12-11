@@ -6,6 +6,7 @@ import { OutfitInfo } from './outfitViews'
 import TagChoices from './TagChoices'
 import { trackAutosave } from './autosave'
 import CatalogPanel from '../catalog/CatalogPanel'
+import { useAuth } from '../user/auth'
 
 /** The name an automatic save gives an outfit that has none yet: the server requires one. */
 const UNTITLED = '제목 없음'
@@ -20,6 +21,7 @@ const NOTHING = fingerprint('', [], [], [], [])
 export default function OutfitEditorPage() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { user } = useAuth()
   const key = `editor:${id ?? 'new'}`
 
   const [title, setTitle] = useState('')
@@ -253,9 +255,10 @@ export default function OutfitEditorPage() {
           onStyles={setStyles}
         />
       </div>
-      {editable && (
+      {editable && user && (
         <div className="editor-pick">
           <CatalogPanel
+            owner={user.id}
             onPick={onPick}
             picked={items.map((i) => i.category)}
             onFree={(category) => setItems((prev) => prev.filter((i) => i.category !== category))}

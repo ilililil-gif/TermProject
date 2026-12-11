@@ -8,5 +8,5 @@ public interface AiPreviewRepository extends JpaRepository<AiPreview, Long> {
 
 	long countByUserIdAndCreatedAtGreaterThanEqual(Long userId, Instant since);
 
-	void deleteByUserId(Long userId);
+	long countByCreatedAtGreaterThanEqual(Instant since);
 }

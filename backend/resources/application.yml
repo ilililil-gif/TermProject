@@ -23,11 +23,13 @@ app:
     api-key: ${GEMINI_API_KEY:}
     model: ${GEMINI_MODEL:}
     daily-limit: ${GEMINI_DAILY_LIMIT:5}
+    # 서버 전체가 하루에 쓸 수 있는 AI 호출 수. 계정을 여러 개 만들어도 이 값을 넘지 못한다.
+    total-daily-limit: ${GEMINI_TOTAL_DAILY_LIMIT:100}
   image-proxy:
     # 이미지 중계가 가져올 수 있는 호스트(하위 도메인 포함). 네이버(pstatic.net)와 무신사(image.msscdn.net) 이미지 서버.
     allowed-host-suffixes: pstatic.net,msscdn.net
   seed:
     enabled: true
-    # 비어 있으면 예시 계정(user1, user2, admin)을 만들지 않는다.
+    # 비밀번호는 저장소에 적지 않고 환경변수로만 받는다. 비어 있으면 예시 계정(user1, user2, admin)을 만들지 않는다.
     user-password: ${SEED_USER_PASSWORD:}
     admin-password: ${SEED_ADMIN_PASSWORD:}

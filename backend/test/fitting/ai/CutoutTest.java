@@ -115,9 +115,12 @@ class CutoutTest {
 		byte[] png = mvc.perform(get(path)).andExpect(status().isOk()).andExpect(content().contentType(MediaType.IMAGE_PNG))
 				.andReturn().getResponse().getContentAsByteArray();
 		BufferedImage image = ImageIO.read(new ByteArrayInputStream(png));
+		// the empty margin is cut off: the 20x20 garment plus 6 pixels around it, at (6,6)..(25,25)
+		assertThat(image.getWidth()).isEqualTo(32);
+		assertThat(image.getHeight()).isEqualTo(32);
 		assertThat(image.getRGB(2, 2) >>> 24).isZero(); // background is see-through
-		assertThat(image.getRGB(22, 22) >>> 24).isEqualTo(255); // the garment stays
-		assertThat(image.getRGB(30, 30) >>> 24).isEqualTo(255); // white inside the garment stays
+		assertThat(image.getRGB(8, 8) >>> 24).isEqualTo(255); // the garment stays
+		assertThat(image.getRGB(16, 16) >>> 24).isEqualTo(255); // white inside the garment stays
 	}
 
 	@Test
@@ -139,6 +142,51 @@ class CutoutTest {
 		cut("{\"imageUrl\":\"https://x.com/a.jpg\"}", token).andExpect(status().isBadRequest());
 		mvc.perform(get("/api/cutouts/999999")).andExpect(status().isNotFound());
 		verify(gemini, never()).generate(anyString(), any());
+	}
+
+	@Autowired
+	fitting.user.AccountService account;
+	@Autowired
+	org.springframework.security.crypto.password.PasswordEncoder encoder;
+
+	private String newCutout(User maker) {
+		return "/api/cutouts/" + cutouts.save(new Cutout(maker.getId(), new byte[] { 1 }, java.time.Instant.now())).getId();
+	}
+
+	private OutfitRequest outfitShowing(String picture) {
+		return new OutfitRequest("코디", List.of(new OutfitItemRequest(Category.TOP, "상의", picture, null, null, 0.5, 0.5, 0.5)));
+	}
+
+	@Test
+	void deletingAnAccount_keepsCutoutsAnotherOutfitStillShows_andRemovesTheRest() throws Exception {
+		User maker = users.save(new User("maker", encoder.encode("password123"), Role.USER));
+		String copied = newCutout(maker);
+		String inOwnOutfit = newCutout(maker);
+		String loose = newCutout(maker);
+		outfits.create(owner, outfitShowing(copied)); // what a copy of maker's outfit looks like
+		outfits.create(maker, outfitShowing(inOwnOutfit));
+
+		account.delete(maker, new fitting.user.AuthDtos.DeleteAccountRequest("password123"));
+
+		mvc.perform(get(copied)).andExpect(status().isOk());
+		mvc.perform(get(inOwnOutfit)).andExpect(status().isNotFound());
+		mvc.perform(get(loose)).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void cutout_keepsOnlyTheNewestUnusedOnes() throws Exception {
+		String oldestUsed = newCutout(owner);
+		String oldestLoose = newCutout(owner);
+		for (int i = 0; i < CutoutService.MAX_KEPT; i++) {
+			newCutout(owner);
+		}
+		outfits.create(owner, outfitShowing(oldestUsed));
+
+		cut(JSON, token).andExpect(status().isOk());
+
+		mvc.perform(get(oldestUsed)).andExpect(status().isOk()); // an outfit shows it
+		mvc.perform(get(oldestLoose)).andExpect(status().isNotFound());
+		assertThat(cutouts.count()).isEqualTo(CutoutService.MAX_KEPT + 2L); // 50 newest + the used old one + the new one
 	}
 
 	@Test

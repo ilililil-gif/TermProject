@@ -3,16 +3,16 @@ import type { Category } from './api'
 import { CATEGORY_LABEL, won } from './outfit/outfit'
 
 /**
- * The landing page's look, top first, and a photo of the mannequin wearing it. A copy of the server's example products
- * (DataSeeder.TOP/BOTTOM/SHOES): the landing page is public and the catalog API needs a login. Change both together.
+ * The landing page's look, top first, and a photo of the mannequin wearing it. A copy of example products the server also
+ * has (DataSeeder.TOP2/BOTTOM/SHOES): the landing page is public and the catalog API needs a login. Change both together.
  */
 export const HERO_PIECES: { category: Category; imageUrl: string; name: string; price: number; link: string }[] = [
   {
     category: 'TOP',
-    imageUrl: '/demo/top.png',
-    name: '이지스티치 다이렉션 기모 맨투맨',
-    price: 24400,
-    link: 'https://www.musinsa.com/products/7675619',
+    imageUrl: '/demo/top2.webp',
+    name: '부클 래글런 크롭 라운드 니트 OATMEAL',
+    price: 49820,
+    link: 'https://www.musinsa.com/products/5507292',
   },
   {
     category: 'BOTTOM',

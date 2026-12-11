@@ -194,6 +194,21 @@ class OutfitControllerTest {
 	}
 
 	@Test
+	void hiddenList_isForAdminsOnly_andHoldsOnlyWhatAnAdminHid() throws Exception {
+		long byAdmin = createPublished(ownerToken, "관리자가 숨긴 코디");
+		long byOwner = createPublished(ownerToken, "내가 숨긴 코디");
+		createPublished(ownerToken, "그대로 공개");
+		send(post("/api/outfits/" + byAdmin + "/hide"), adminToken, null).andExpect(status().isOk());
+		send(post("/api/outfits/" + byOwner + "/hide"), ownerToken, null).andExpect(status().isOk());
+
+		send(get("/api/outfits/hidden"), adminToken, null).andExpect(status().isOk())
+				.andExpect(jsonPath("$.length()").value(1))
+				.andExpect(jsonPath("$[0].title").value("관리자가 숨긴 코디"));
+		send(get("/api/outfits/hidden"), ownerToken, null).andExpect(status().isForbidden());
+		mvc.perform(get("/api/outfits/hidden")).andExpect(status().isUnauthorized());
+	}
+
+	@Test
 	void ownerCanUnhideOwnHide_butNotAdminHide() throws Exception {
 		long mine = createPublished(ownerToken, "내가 숨긴 코디");
 		send(post("/api/outfits/" + mine + "/hide"), ownerToken, null)
@@ -207,6 +222,12 @@ class OutfitControllerTest {
 				.andExpect(jsonPath("$.hiddenByAdmin").value(true));
 		send(post("/api/outfits/" + moderated + "/unhide"), ownerToken, null).andExpect(status().isConflict());
 		assertThat(outfits.findById(moderated).orElseThrow().getStatus()).isEqualTo(OutfitStatus.HIDDEN);
+
+		// the admin who hid it can make it public again
+		send(post("/api/outfits/" + moderated + "/unhide"), adminToken, null)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("PUBLISHED"))
+				.andExpect(jsonPath("$.hiddenByAdmin").value(false));
 	}
 
 	@Test
@@ -313,6 +334,33 @@ class OutfitControllerTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$", hasSize(0)));
 		send(get("/api/outfits/liked"), null, null).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void lists_giveEachOutfitItsOwnLikeCount_andLikedByMe() throws Exception {
+		long a = createPublished(ownerToken, "코디 A");
+		long b = createPublished(ownerToken, "코디 B");
+		createPublished(ownerToken, "코디 C");
+		send(post("/api/outfits/" + a + "/like"), otherToken, null).andExpect(status().isCreated());
+		send(post("/api/outfits/" + b + "/like"), otherToken, null).andExpect(status().isCreated());
+		send(post("/api/outfits/" + a + "/like"), adminToken, null).andExpect(status().isCreated());
+
+		// newest first: C, B, A
+		send(get("/api/outfits/public"), otherToken, null).andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].likeCount").value(0)).andExpect(jsonPath("$[0].likedByMe").value(false))
+				.andExpect(jsonPath("$[1].likeCount").value(1)).andExpect(jsonPath("$[1].likedByMe").value(true))
+				.andExpect(jsonPath("$[2].likeCount").value(2)).andExpect(jsonPath("$[2].likedByMe").value(true));
+		send(get("/api/outfits/public"), null, null)
+				.andExpect(jsonPath("$[2].likeCount").value(2)).andExpect(jsonPath("$[2].likedByMe").value(false));
+		send(get("/api/outfits/mine"), ownerToken, null)
+				.andExpect(jsonPath("$[0].likeCount").value(0)).andExpect(jsonPath("$[2].likeCount").value(2));
+	}
+
+	@Test
+	void publicFeed_searchWordLongerThanTheSearchBox_returns400() throws Exception {
+		send(get("/api/outfits/public?q=" + "가".repeat(101)), null, null).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION"));
+		send(get("/api/outfits/public?q=" + "가".repeat(100)), null, null).andExpect(status().isOk());
 	}
 
 	@Test

@@ -1,11 +1,12 @@
 package fitting.user;
 
+import java.util.List;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import fitting.ai.AiPictureRepository;
-import fitting.ai.AiPreviewRepository;
 import fitting.common.ApiException.UnauthorizedException;
 import fitting.common.ApiException.ValidationException;
 import fitting.outfit.OutfitService;
@@ -23,14 +24,12 @@ public class AccountService {
 	private final UserRepository users;
 	private final PasswordEncoder encoder;
 	private final OutfitService outfits;
-	private final AiPreviewRepository aiPreviews;
-	private final BodyProfileRepository bodies;
 	private final AiPictureRepository aiPictures;
 	private final fitting.ai.CutoutRepository cutouts;
 	private final BodyFigureRepository figures;
 
 	public AccountService(UserRepository users, PasswordEncoder encoder, OutfitService outfits,
-			AiPreviewRepository aiPreviews, BodyProfileRepository bodies, AiPictureRepository aiPictures,
+			AiPictureRepository aiPictures,
 			BodyFigureRepository figures, fitting.ai.CutoutRepository cutouts) {
 		this.cutouts = cutouts;
 		this.figures = figures;
@@ -38,8 +37,6 @@ public class AccountService {
 		this.users = users;
 		this.encoder = encoder;
 		this.outfits = outfits;
-		this.aiPreviews = aiPreviews;
-		this.bodies = bodies;
 	}
 
 	/** Tokens issued before the change stay valid until they expire: the server keeps no token list. */
@@ -57,11 +54,13 @@ public class AccountService {
 		User user = reload(actor);
 		requirePassword(user, request.password(), "비밀번호가 올바르지 않습니다.");
 		outfits.deleteAllOf(user);
-		aiPreviews.deleteByUserId(user.getId());
-		bodies.deleteById(user.getId());
+		// ai_previews rows stay on purpose: they feed the server-wide daily count, which must not drop when an account is deleted
 		figures.deleteByUserId(user.getId());
 		aiPictures.deleteByUserId(user.getId());
-		cutouts.deleteByUserId(user.getId());
+		List<Long> madeCutouts = cutouts.idsNewestFirst(user.getId());
+		if (!madeCutouts.isEmpty()) {
+			cutouts.deleteUnused(madeCutouts);
+		}
 		users.delete(user);
 	}
 

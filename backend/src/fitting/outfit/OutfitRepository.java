@@ -12,6 +12,9 @@ public interface OutfitRepository extends JpaRepository<Outfit, Long> {
 
 	List<Outfit> findByOwnerIdOrderByIdDesc(Long ownerId);
 
+	/** Outfits an admin hid, newest first. */
+	List<Outfit> findByStatusAndHiddenByAdminTrueOrderByCreatedAtDescIdDesc(OutfitStatus status, Pageable page);
+
 	/**
 	 * What both feed queries select. locate() is used instead of like, so "%" or "_" in a search word mean themselves.
 	 */

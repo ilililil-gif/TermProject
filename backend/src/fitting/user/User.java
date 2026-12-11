@@ -23,7 +23,7 @@ public class User {
 	private String username;
 
 	// The name others see. Unique ignoring case (checked in AuthService). Nullable only so the column can be added to an
-	// existing table: NicknameMigration fills the old rows at startup.
+	// existing table.
 	@Column(unique = true, length = 10)
 	private String nickname;
 

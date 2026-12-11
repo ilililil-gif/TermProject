@@ -48,6 +48,33 @@ describe('PublicFeedPage', () => {
     expect(screen.getByText('겨울 코디')).toBeInTheDocument()
   })
 
+  it('feed_admin_seesHiddenOutfitsBelow_andCanPublishThemAgain', async () => {
+    const hidden = { ...others, id: 31, title: '숨긴 코디', status: 'HIDDEN' as const, hiddenByAdmin: true }
+    const api = mockApi({
+      'GET /api/auth/me': { status: 200, body: { ...me, role: 'ADMIN' } },
+      'GET /api/outfits/public': { status: 200, body: [others] },
+      'GET /api/outfits/hidden': { status: 200, body: [hidden] },
+      'POST /api/outfits/31/unhide': { status: 200, body: { ...hidden, status: 'PUBLISHED', hiddenByAdmin: false } },
+    })
+    renderApp('/outfits')
+    expect(await screen.findByRole('heading', { name: '숨김 처리 코디' })).toBeInTheDocument()
+    expect(screen.getByText('숨긴 코디')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '공개' }))
+    await waitFor(() => expect(screen.getByText('관리자가 숨긴 코디가 없습니다')).toBeInTheDocument())
+    expect(api.called('POST /api/outfits/31/unhide')).toHaveLength(1)
+  })
+
+  it('feed_normalUser_hasNoHiddenSection_andNeverAsksForIt', async () => {
+    const api = mockApi({
+      'GET /api/auth/me': { status: 200, body: me },
+      'GET /api/outfits/public': { status: 200, body: [others] },
+    })
+    renderApp('/outfits')
+    await screen.findByText('남의 코디')
+    expect(screen.queryByRole('heading', { name: '숨김 처리 코디' })).toBeNull()
+    expect(api.called('GET /api/outfits/hidden')).toHaveLength(0)
+  })
+
   it('feed_clickNickname_showsThatPersonsOutfits', async () => {
     const api = mockApi({
       'GET /api/auth/me': { status: 200, body: me },

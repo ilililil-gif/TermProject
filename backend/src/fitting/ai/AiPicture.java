@@ -61,6 +61,10 @@ public class AiPicture {
 		this.createdAt = createdAt;
 	}
 
+	public String getBodyName() {
+		return bodyName;
+	}
+
 	public Long getId() {
 		return id;
 	}

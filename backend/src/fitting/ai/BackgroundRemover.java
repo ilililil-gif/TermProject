@@ -14,13 +14,17 @@ import fitting.common.ApiException.UpstreamException;
 
 /**
  * Turns the white background of a picture into transparency: every near-white pixel connected to the picture's edge
- * becomes see-through, so white parts inside the garment stay. The result is a PNG scaled down to at most MAX pixels.
+ * becomes see-through, so white parts inside the garment stay. The see-through margin is then cut off, so the garment
+ * fills the picture and looks as big as the others when shown in a same-sized slot. The result is a PNG scaled down to at
+ * most MAX pixels.
  */
 final class BackgroundRemover {
 
 	static final int MAX = 800;
 	/** How far from pure white (per channel) still counts as background. */
 	private static final int TOLERANCE = 22;
+	/** Transparent pixels left around the garment after trimming. */
+	private static final int MARGIN = 6;
 
 	private BackgroundRemover() {
 	}
@@ -44,12 +48,72 @@ final class BackgroundRemover {
 			}
 			clearBackground(image);
 			try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-				ImageIO.write(image, "png", out);
+				ImageIO.write(trim(image), "png", out);
 				return out.toByteArray();
 			}
 		} catch (IOException e) {
 			throw new UpstreamException("AI가 올바른 그림을 돌려주지 않았습니다.");
 		}
+	}
+
+	/**
+	 * The picture cut down to the box holding the garment (plus MARGIN). A small leftover speck far from the garment must
+	 * not keep the margin, so only the visible areas that are not tiny next to the biggest one count (a pair of shoes
+	 * is two areas of similar size and stays whole). Unchanged if nothing is visible.
+	 */
+	static BufferedImage trim(BufferedImage image) {
+		int w = image.getWidth(), h = image.getHeight();
+		boolean[] seen = new boolean[w * h];
+		int[] stack = new int[w * h];
+		java.util.List<int[]> areas = new java.util.ArrayList<>(); // {pixels, left, top, right, bottom}
+		for (int start = 0; start < w * h; start++) {
+			if (seen[start] || (image.getRGB(start % w, start / w) >>> 24) == 0) {
+				continue;
+			}
+			int[] area = { 0, w, h, -1, -1 };
+			int top = 0;
+			stack[top++] = start;
+			seen[start] = true;
+			while (top > 0) {
+				int p = stack[--top];
+				int x = p % w, y = p / w;
+				area[0]++;
+				area[1] = Math.min(area[1], x);
+				area[2] = Math.min(area[2], y);
+				area[3] = Math.max(area[3], x);
+				area[4] = Math.max(area[4], y);
+				for (int dy = -1; dy <= 1; dy++) {
+					for (int dx = -1; dx <= 1; dx++) {
+						int nx = x + dx, ny = y + dy;
+						if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen[ny * w + nx]
+								|| (image.getRGB(nx, ny) >>> 24) == 0) {
+							continue;
+						}
+						seen[ny * w + nx] = true;
+						stack[top++] = ny * w + nx;
+					}
+				}
+			}
+			areas.add(area);
+		}
+		int biggest = areas.stream().mapToInt(a -> a[0]).max().orElse(0);
+		if (biggest == 0) {
+			return image;
+		}
+		int left = w, top = h, right = -1, bottom = -1;
+		for (int[] a : areas) {
+			if (a[0] * 50 >= biggest) {
+				left = Math.min(left, a[1]);
+				top = Math.min(top, a[2]);
+				right = Math.max(right, a[3]);
+				bottom = Math.max(bottom, a[4]);
+			}
+		}
+		left = Math.max(0, left - MARGIN);
+		top = Math.max(0, top - MARGIN);
+		right = Math.min(w - 1, right + MARGIN);
+		bottom = Math.min(h - 1, bottom + MARGIN);
+		return image.getSubimage(left, top, right - left + 1, bottom - top + 1);
 	}
 
 	private static boolean nearWhite(int argb) {

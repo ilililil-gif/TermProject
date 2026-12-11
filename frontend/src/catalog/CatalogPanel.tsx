@@ -5,6 +5,8 @@ import { buildCustomItem, musinsaProductLink, forgetCustomItem, hideExampleItem,
 const EMPTY_CUSTOM: CustomItemInput = { title: '', price: '', imageUrl: '', linkUrl: '' }
 
 interface Props {
+  /** The signed-in account: what is added or hidden here is kept per account. */
+  owner: number
   onPick(item: CatalogItem): void
   /** The kinds that have a piece picked; the others are "자유 복장". */
   picked?: Category[]
@@ -18,7 +20,7 @@ type Tab = Category | 'ALL'
 const CAN_BE_FREE: Tab[] = ['TOP', 'BOTTOM', 'SHOES']
 
 
-export default function CatalogPanel({ onPick, picked = [], onFree }: Props) {
+export default function CatalogPanel({ owner, onPick, picked = [], onFree }: Props) {
   const [tab, setTab] = useState<Tab>('ALL')
   // Which kind an added picture becomes while "전체" is open.
   const [addAs, setAddAs] = useState<Category>('TOP')
@@ -31,9 +33,9 @@ export default function CatalogPanel({ onPick, picked = [], onFree }: Props) {
   const [cutOut, setCutOut] = useState(true)
   const [cutting, setCutting] = useState(false)
   // What the user added by hand is listed above the example items of its category.
-  const [added, setAdded] = useState<CatalogItem[]>(loadCustomItems)
+  const [added, setAdded] = useState<CatalogItem[]>(() => loadCustomItems(owner))
   // Example items deleted here are only hidden in this browser.
-  const [hidden, setHidden] = useState<string[]>(loadHiddenItemIds)
+  const [hidden, setHidden] = useState<string[]>(() => loadHiddenItemIds(owner))
 
   // The example items of the chosen tab. They never change while the page is open, so each tab loads once.
   const loaded = useRef<Partial<Record<Category, CatalogItem[]>>>({})
@@ -93,7 +95,7 @@ export default function CatalogPanel({ onPick, picked = [], onFree }: Props) {
       }
     }
     setCustom(EMPTY_CUSTOM)
-    setAdded(rememberCustomItem(item))
+    setAdded(rememberCustomItem(owner, item))
     onPick(item)
   }
 
@@ -103,8 +105,8 @@ export default function CatalogPanel({ onPick, picked = [], onFree }: Props) {
   ]
 
   function remove(item: CatalogItem) {
-    if (item.source === 'custom') setAdded(forgetCustomItem(item.id))
-    else setHidden(hideExampleItem(item.id))
+    if (item.source === 'custom') setAdded(forgetCustomItem(owner, item.id))
+    else setHidden(hideExampleItem(owner, item.id))
   }
 
   return (
@@ -210,8 +212,8 @@ export default function CatalogPanel({ onPick, picked = [], onFree }: Props) {
         ))}
       </ul>
       {hidden.length > 0 && (
-        <button className="link show-hidden" onClick={() => setHidden(showHiddenItems())}>
-          숨긴 예시 상품 {hidden.length}개 다시 보기
+        <button className="link show-hidden" onClick={() => setHidden(showHiddenItems(owner))}>
+          숨긴 디폴트 예시상품 {hidden.length}개 다시 보기
         </button>
       )}
     </section>

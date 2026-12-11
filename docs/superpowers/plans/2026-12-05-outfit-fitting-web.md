@@ -1,5 +1,8 @@
 # 2D 코디 피팅 웹 Implementation Plan
 
+> **이 문서는 2026-12-05 초기 계획입니다. 이후 구현이 바뀌어 아래 내용과 다른 부분이 있습니다.** 현재 기준은 `README.md`와 `docs/report.md`입니다. 바뀐 점: 네이버 쇼핑 검색과 배경 제거(마네킹에 겹쳐 입히기)는 만들었다가 뺐고(상품은 이미지 주소로 추가), 코디 상태는 `임시저장 → 공개/비공개`로 저장하는 흐름과 관리자 숨김·공개로 바뀌었으며, 닉네임·체형·AI 체형 피팅·착용 사진·누끼가 추가되었습니다. 비밀번호는 저장소에 두지 않고 환경변수로만 받습니다.
+
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 마네킹에 네이버 쇼핑 상품을 배경 제거해 겹쳐 입혀 보고, 코디를 저장·공개·좋아요·가져오기 할 수 있는 웹서비스를 JCloud에 배포한다.

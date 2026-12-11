@@ -58,8 +58,8 @@ class DataSeederTest {
 		seeder.run();
 
 		assertThat(users1).isEqualTo(3);
-		assertThat(items1).isEqualTo(3);
-		assertThat(outfits.count()).isEqualTo(3);
+		assertThat(items1).isEqualTo(6);
+		assertThat(outfits.count()).isEqualTo(9);
 		assertThat(users.count()).isEqualTo(users1);
 		assertThat(demoItems.count()).isEqualTo(items1);
 	}
@@ -83,19 +83,20 @@ class DataSeederTest {
 		seeder("", null).run();
 
 		assertThat(users.count()).isZero();
-		assertThat(demoItems.count()).isEqualTo(3);
+		assertThat(demoItems.count()).isEqualTo(6);
 	}
 
 	@Test
-	void seededCatalog_hasOneItemPerCategory_withBundledImageAndMusinsaLink() throws Exception {
+	void seededCatalog_hasTwoItemsPerCategory_withPictureAndMusinsaLink() throws Exception {
 		seeder("user-password-1", "admin-password-1").run();
 
 		// There is no demo accessory: those are added by picture address.
 		for (Category category : List.of(Category.TOP, Category.BOTTOM, Category.SHOES)) {
-			assertThat(demoItems.findByCategoryOrderByIdAsc(category)).hasSize(1).allSatisfy(item -> {
-				assertThat(new ClassPathResource("static" + item.getImageUrl()).exists()).isTrue();
+			assertThat(demoItems.findByCategoryOrderByIdAsc(category)).hasSize(2).allSatisfy(item -> {
+				// bundled under /demo/, or a Musinsa picture address
+				assertThat(item.getImageUrl().startsWith("https://image.msscdn.net/")
+						|| new ClassPathResource("static" + item.getImageUrl()).exists()).isTrue();
 				assertThat(item.getLinkUrl()).startsWith("https://www.musinsa.com/products/");
-				assertThat(item.getPrice()).isPositive();
 			});
 		}
 	}
@@ -107,9 +108,12 @@ class DataSeederTest {
 		seeder.run();
 		seeder.run();
 
-		assertThat(outfits.findAll()).hasSize(3).allSatisfy(o -> {
+		assertThat(outfits.findAll()).hasSize(9).allSatisfy(o -> {
 			assertThat(o.getStatus()).isEqualTo(OutfitStatus.PUBLISHED);
 			assertThat(o.getItems()).isNotEmpty();
+			assertThat(o.getGenders()).hasSize(2);
+			assertThat(o.getSeasons()).isNotEmpty();
+			assertThat(o.getStyles()).isNotEmpty();
 		});
 	}
 

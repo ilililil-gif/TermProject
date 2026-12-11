@@ -118,7 +118,11 @@ public class GeminiImageClient {
 					InlineData data = part.inlineData();
 					if (data != null && data.data() != null && !data.data().isBlank()) {
 						String type = data.mimeType() == null || data.mimeType().isBlank() ? "image/png" : data.mimeType();
-						return new GeneratedImage(Base64.getDecoder().decode(data.data()), type);
+						try {
+							return new GeneratedImage(Base64.getDecoder().decode(data.data()), type);
+						} catch (IllegalArgumentException e) {
+							throw new UpstreamException("AI 서비스의 응답을 처리하지 못했습니다.");
+						}
 					}
 				}
 			}
@@ -131,17 +135,19 @@ public class GeminiImageClient {
 	 * 503 and the screen disables the button. Model and base URL have defaults; the daily limit protects the paid quota.
 	 */
 	@ConfigurationProperties(prefix = "app.gemini")
-	public record GeminiProperties(String apiKey, String model, String baseUrl, Integer dailyLimit) {
+	public record GeminiProperties(String apiKey, String model, String baseUrl, Integer dailyLimit, Integer totalDailyLimit) {
 
 		static final String DEFAULT_MODEL = "gemini-nano-banana-2.1";
 		static final String DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com";
 		static final int DEFAULT_DAILY_LIMIT = 5;
+		static final int DEFAULT_TOTAL_DAILY_LIMIT = 100;
 
 		/** Blank or missing settings fall back to the defaults once, so callers just read the accessors. */
 		public GeminiProperties {
 			model = model == null || model.isBlank() ? DEFAULT_MODEL : model;
 			baseUrl = baseUrl == null || baseUrl.isBlank() ? DEFAULT_BASE_URL : baseUrl;
 			dailyLimit = dailyLimit == null || dailyLimit < 0 ? DEFAULT_DAILY_LIMIT : dailyLimit;
+			totalDailyLimit = totalDailyLimit == null || totalDailyLimit < 0 ? DEFAULT_TOTAL_DAILY_LIMIT : totalDailyLimit;
 		}
 
 		public boolean isConfigured() {

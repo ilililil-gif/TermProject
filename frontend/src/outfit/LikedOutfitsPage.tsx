@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, messageOf, type Outfit } from '../api'
 import { PublicOutfitCard } from './outfitViews'
+import { addItemsOfCopy } from './outfit'
+import { useAuth } from '../user/auth'
 
 /** The published outfits the user has liked, most recently liked first. */
 export default function LikedOutfitsPage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [outfits, setOutfits] = useState<Outfit[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -27,6 +30,7 @@ export default function LikedOutfitsPage() {
     setError(null)
     try {
       const copied = await api<Outfit>(`/api/outfits/${o.id}/copy`, { method: 'POST' })
+      if (user) addItemsOfCopy(user.id, copied.items)
       navigate(`/editor/${copied.id}`)
     } catch (e) {
       setError(messageOf(e))

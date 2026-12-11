@@ -15,7 +15,7 @@ public final class AiDtos {
 
 	/**
 	 * The generated picture, base64 encoded, how many previews the user may still make today, and whether the picture was
-	 * kept in the user's own pictures (only ones made on a saved body are).
+	 * kept in the user's own pictures (false only when storing failed).
 	 */
 	public record AiPreviewResponse(String mimeType, String imageBase64, int remainingToday, boolean saved) {
 	}

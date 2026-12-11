@@ -47,8 +47,8 @@ describe('LandingPage', () => {
       .getAllByRole('listitem')
       .map((li) => li.querySelector('.piece-category')?.textContent)
     expect(labels).toEqual(['상의', '하의', '신발'])
-    expect(within(pieces).getByRole('img', { name: '이지스티치 다이렉션 기모 맨투맨' })).toHaveAttribute('src', '/demo/top.png')
-    expect(screen.getByTestId('hero-look')).toHaveTextContent('합계 267,650원')
+    expect(within(pieces).getByRole('img', { name: '부클 래글런 크롭 라운드 니트 OATMEAL' })).toHaveAttribute('src', '/demo/top2.webp')
+    expect(screen.getByTestId('hero-look')).toHaveTextContent('합계 293,070원')
     const credits = screen.getByRole('complementary', { name: '옷 사진 출처' })
     expect(within(credits).getByRole('link', { name: '킨치 PIMO 샌드' })).toHaveAttribute(
       'href',

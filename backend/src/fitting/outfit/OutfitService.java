@@ -1,8 +1,14 @@
 package fitting.outfit;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -11,6 +17,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import fitting.catalog.ImageProxyService;
+import fitting.catalog.ImageProxyService.ImageProxyProperties;
 import fitting.user.User;
 import fitting.common.ApiException.DuplicateException;
 import fitting.common.ApiException.ForbiddenException;
@@ -40,17 +48,21 @@ public class OutfitService {
 	static final int MAX_TITLE = 20;
 	static final int MAX_ITEM_TITLE = 200;
 	static final int MAX_URL = 1000;
+	static final int MAX_SEARCH = 100; // the same limit as the search box on the screen
 	static final double MIN_SCALE = 0.05;
 	static final double MAX_SCALE = 2.0;
 
 	private final OutfitRepository outfits;
 	private final OutfitItemRepository itemRepository;
 	private final OutfitLikeRepository likes;
+	private final List<String> imageHosts;
 
-	public OutfitService(OutfitRepository outfits, OutfitItemRepository itemRepository, OutfitLikeRepository likes) {
+	public OutfitService(OutfitRepository outfits, OutfitItemRepository itemRepository, OutfitLikeRepository likes,
+			ImageProxyProperties imageProxy) {
 		this.outfits = outfits;
 		this.itemRepository = itemRepository;
 		this.likes = likes;
+		this.imageHosts = imageProxy.suffixesOrDefault();
 	}
 
 	public Outfit create(User actor, OutfitRequest request) {
@@ -120,9 +132,18 @@ public class OutfitService {
 		return outfit;
 	}
 
+	/** The owner makes an outfit public again after hiding it; an admin does so only for an outfit the admin hid. */
 	public Outfit unhide(User actor, Long id) {
 		Outfit outfit = load(id);
-		requireOwner(actor, outfit, "본인의 코디만 공개로 바꿀 수 있습니다.");
+		boolean admin = actor.getRole() == Role.ADMIN;
+		if (outfit.getStatus() == OutfitStatus.HIDDEN && outfit.isHiddenByAdmin()) {
+			if (!admin) {
+				requireOwner(actor, outfit, "본인의 코디만 공개로 바꿀 수 있습니다.");
+				throw new InvalidStateException("관리자가 숨긴 코디는 다시 공개할 수 없습니다.");
+			}
+		} else {
+			requireOwner(actor, outfit, "본인의 코디만 공개로 바꿀 수 있습니다.");
+		}
 		outfit.unhide();
 		return outfit;
 	}
@@ -189,6 +210,21 @@ public class OutfitService {
 		return likes.countByOutfitId(outfitId);
 	}
 
+	/** Like counts of many outfits in one query, for lists. */
+	@Transactional(readOnly = true)
+	public Map<Long, Long> likeCounts(Collection<Long> outfitIds) {
+		Map<Long, Long> counts = new HashMap<>();
+		for (Object[] row : likes.countsOf(outfitIds)) {
+			counts.put((Long) row[0], (Long) row[1]);
+		}
+		return counts;
+	}
+
+	@Transactional(readOnly = true)
+	public Set<Long> likedAmong(Collection<Long> outfitIds, Long userId) {
+		return new HashSet<>(likes.likedAmong(userId, outfitIds));
+	}
+
 	@Transactional(readOnly = true)
 	public boolean isLikedBy(Long outfitId, Long userId) {
 		return userId != null && likes.existsByOutfitIdAndUserId(outfitId, userId);
@@ -209,6 +245,18 @@ public class OutfitService {
 		return outfits.findByOwnerIdOrderByIdDesc(actor.getId());
 	}
 
+	static final int MAX_HIDDEN_LIST = 100;
+
+	/** The outfits an admin hid, newest first, for admins only. shortcut: the newest 100, no paging; add paging if admins ever hide more. */
+	@Transactional(readOnly = true)
+	public List<Outfit> listHiddenByAdmin(User actor) {
+		if (actor.getRole() != Role.ADMIN) {
+			throw new ForbiddenException("관리자만 숨김 처리한 코디를 볼 수 있습니다.");
+		}
+		return outfits.findByStatusAndHiddenByAdminTrueOrderByCreatedAtDescIdDesc(OutfitStatus.HIDDEN,
+				PageRequest.of(0, MAX_HIDDEN_LIST));
+	}
+
 	/** Outfits the actor liked. One that was hidden afterwards is left out, the same as everywhere else for a non-owner. */
 	@Transactional(readOnly = true)
 	public List<Outfit> listLiked(User actor) {
@@ -227,6 +275,9 @@ public class OutfitService {
 	@Transactional(readOnly = true)
 	public List<Outfit> listPublic(int page, FeedSort sort, Long ownerId, String search, String by) {
 		String word = search == null ? "" : search.strip();
+		if (word.length() > MAX_SEARCH) {
+			throw new ValidationException("검색어는 " + MAX_SEARCH + "자 이하여야 합니다.");
+		}
 		boolean inTitle = !"item".equals(by);
 		boolean inItem = !"title".equals(by);
 		int safePage = Math.max(0, page);
@@ -272,11 +323,20 @@ public class OutfitService {
 		return items;
 	}
 
+	private boolean isShoppingImage(String image) {
+		try {
+			String host = image.startsWith("https://") ? new URI(image).getHost() : null;
+			return host != null && ImageProxyService.isAllowedHost(imageHosts, host);
+		} catch (URISyntaxException e) {
+			return false;
+		}
+	}
+
 	private static String blankToNull(String value) {
 		return value == null || value.isBlank() ? null : value;
 	}
 
-	private static void validate(OutfitRequest request) {
+	private void validate(OutfitRequest request) {
 		if (request == null || request.title() == null || request.title().isBlank()) {
 			throw new ValidationException("제목을 입력하세요.");
 		}
@@ -300,17 +360,18 @@ public class OutfitService {
 		}
 	}
 
-	private static void validate(OutfitItemRequest item) {
+	private void validate(OutfitItemRequest item) {
 		if (item == null || item.category() == null) {
 			throw new ValidationException("옷의 종류가 필요합니다.");
 		}
 		if (item.title() == null || item.title().isBlank() || item.title().strip().length() > MAX_ITEM_TITLE) {
 			throw new ValidationException("옷 이름은 1~" + MAX_ITEM_TITLE + "자여야 합니다.");
 		}
-		// The image is shown with <img src>, so only https pictures, our own bundled /demo/ pictures or cut-outs made here are accepted.
+		// The image is shown with <img src> to every visitor, so a picture from any other site would tell that site who looks.
+		// Only the shopping hosts the image proxy allows, our own bundled /demo/ pictures or cut-outs made here are accepted.
 		String image = item.imageUrl();
 		boolean imageOk = image != null && image.length() <= MAX_URL
-				&& (image.startsWith("https://") || image.startsWith("/demo/") || image.matches("/api/cutouts/[0-9]{1,18}"));
+				&& (isShoppingImage(image) || image.startsWith("/demo/") || image.matches("/api/cutouts/[0-9]{1,18}"));
 		if (!imageOk) {
 			throw new ValidationException("옷 이미지 주소가 올바르지 않습니다.");
 		}

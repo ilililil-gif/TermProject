@@ -141,6 +141,13 @@ class OutfitServiceTest {
 			assertThatThrownBy(() -> service.create(owner, request("코디", bad)))
 					.as(String.valueOf(image)).isInstanceOf(ValidationException.class);
 		}
+		// only the shopping hosts of the image proxy: others would see who looks at the outfit
+		for (String image : new String[] {"https://tracker.test/pixel.png", "https://pstatic.net@tracker.test/a.png", "https://notpstatic.net/a.png"}) {
+			OutfitItemRequest other = new OutfitItemRequest(Category.TOP, "상품", image, null, null, 0.5, 0.5, 0.5);
+			assertThatThrownBy(() -> service.create(owner, request("코디", other))).as(image).isInstanceOf(ValidationException.class);
+		}
+		OutfitItemRequest shop = new OutfitItemRequest(Category.TOP, "상품", "https://shopping-phinf.pstatic.net/a.jpg", null, null, 0.5, 0.5, 0.5);
+		assertThat(service.create(owner, request("코디", shop)).getItems()).hasSize(1);
 		OutfitItemRequest demo = new OutfitItemRequest(Category.TOP, "데모", "/demo/top.png", null, null, 0.5, 0.5, 0.5);
 		assertThat(service.create(owner, request("코디", demo)).getItems()).hasSize(1);
 	}
@@ -258,6 +265,15 @@ class OutfitServiceTest {
 		service.hide(admin, o.getId());
 		assertThatThrownBy(() -> service.unhide(owner, o.getId())).isInstanceOf(InvalidStateException.class);
 		assertThat(outfits.findById(o.getId()).orElseThrow().getStatus()).isEqualTo(OutfitStatus.HIDDEN);
+	}
+
+	@Test
+	void unhide_afterAdminHid_adminCanPublishAgain_butOtherUsersCannot() {
+		Outfit o = published();
+		service.hide(admin, o.getId());
+		assertThatThrownBy(() -> service.unhide(other, o.getId())).isInstanceOf(ForbiddenException.class);
+		assertThat(service.unhide(admin, o.getId()).getStatus()).isEqualTo(OutfitStatus.PUBLISHED);
+		assertThat(outfits.findById(o.getId()).orElseThrow().isHiddenByAdmin()).isFalse();
 	}
 
 	@Test

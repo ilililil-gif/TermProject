@@ -34,7 +34,7 @@ class GeminiImageClientTest {
 	final RestClient.Builder builder = RestClient.builder();
 	final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
 	final GeminiImageClient client = new GeminiImageClient(builder,
-			new GeminiProperties("k-123", "model-x", "https://gemini.test", 5));
+			new GeminiProperties("k-123", "model-x", "https://gemini.test", 5, 100));
 
 	@Test
 	void generate_sendsKeyPromptAndImages_andParsesImage() {
@@ -65,6 +65,15 @@ class GeminiImageClientTest {
 	void generate_answerWithoutImage_throwsUpstream() {
 		server.expect(requestTo("https://gemini.test/v1/models/model-x:generateContent"))
 				.andRespond(withSuccess("{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"sorry\"}]}}]}",
+						MediaType.APPLICATION_JSON));
+
+		assertThatThrownBy(() -> client.generate("p", List.of())).isInstanceOf(UpstreamException.class);
+	}
+
+	@Test
+	void generate_imageThatIsNotBase64_throwsUpstream_notAServerError() {
+		server.expect(requestTo("https://gemini.test/v1/models/model-x:generateContent"))
+				.andRespond(withSuccess("{\"candidates\":[{\"content\":{\"parts\":[{\"inlineData\":{\"mimeType\":\"image/png\",\"data\":\"@ base64@@\"}}]}}]}",
 						MediaType.APPLICATION_JSON));
 
 		assertThatThrownBy(() -> client.generate("p", List.of())).isInstanceOf(UpstreamException.class);

@@ -30,11 +30,13 @@ public class AuthService {
 	private final UserRepository users;
 	private final PasswordEncoder encoder;
 	private final JwtService jwt;
+	private final LoginThrottle throttle;
 
-	public AuthService(UserRepository users, PasswordEncoder encoder, JwtService jwt) {
+	public AuthService(UserRepository users, PasswordEncoder encoder, JwtService jwt, LoginThrottle throttle) {
 		this.users = users;
 		this.encoder = encoder;
 		this.jwt = jwt;
+		this.throttle = throttle;
 	}
 
 	/** Usernames are stored lowercase, so "User1" and "user1" are the same account. New accounts are always USER. */
@@ -88,9 +90,15 @@ public class AuthService {
 		if (tooLongForBcrypt(request.password())) {
 			throw new UnauthorizedException("아이디 또는 비밀번호가 올바르지 않습니다.");
 		}
-		User user = users.findByUsername(request.username().toLowerCase(Locale.ROOT))
+		String username = request.username().toLowerCase(Locale.ROOT);
+		throttle.check(username);
+		User user = users.findByUsername(username)
 				.filter(found -> encoder.matches(request.password(), found.getPasswordHash()))
-				.orElseThrow(() -> new UnauthorizedException("아이디 또는 비밀번호가 올바르지 않습니다."));
+				.orElseThrow(() -> {
+					throttle.failed(username);
+					return new UnauthorizedException("아이디 또는 비밀번호가 올바르지 않습니다.");
+				});
+		throttle.succeeded(username);
 		return new LoginResponse(jwt.issue(user), UserResponse.from(user));
 	}
 

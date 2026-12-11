@@ -1,11 +1,37 @@
 import { describe, expect, it } from 'vitest'
-import { loadCustomItems, buildCustomItem, musinsaProductLink, musinsaSearchUrl, defaultPlacement, madeOn } from '../../src/outfit/outfit'
+import { addItemsOfCopy, loadCustomItems, rememberCustomItem, hideExampleItem, loadHiddenItemIds, buildCustomItem, musinsaProductLink, musinsaSearchUrl, defaultPlacement, madeOn } from '../../src/outfit/outfit'
 
 describe('customItem', () => {
+  it('addedItemsAndHiddenExamples_belongToTheAccountThatMadeThem', () => {
+    localStorage.clear()
+    const mine = { id: 'custom:1', category: 'TOP' as const, title: '셔츠', imageUrl: 'https://a.pstatic.net/s.jpg', linkUrl: null, price: null, source: 'custom' as const }
+    rememberCustomItem(1, mine)
+    hideExampleItem(1, 'example:7')
+    expect(loadCustomItems(1)).toEqual([mine])
+    expect(loadHiddenItemIds(1)).toEqual(['example:7'])
+    expect(loadCustomItems(2)).toEqual([])
+    expect(loadHiddenItemIds(2)).toEqual([])
+    localStorage.clear()
+  })
+
+  it('copyingAnOutfit_addsOnlyThePiecesTheAccountDoesNotHave', () => {
+    localStorage.clear()
+    const piece = (title: string, imageUrl: string) => ({ category: 'TOP' as const, title, imageUrl, linkUrl: null, price: 1000, x: 0, y: 0, scale: 1 })
+    rememberCustomItem(1, { id: 'custom:1', category: 'TOP', title: '내 셔츠', imageUrl: 'https://a.pstatic.net/mine.jpg', linkUrl: null, price: null, source: 'custom' })
+    addItemsOfCopy(1, [
+      piece('같은 셔츠', 'https://a.pstatic.net/mine.jpg'),
+      piece('새 셔츠', 'https://a.pstatic.net/new.jpg'),
+      piece('예시 상품', '/demo/top.png'),
+    ])
+    expect(loadCustomItems(1).map((i) => i.title)).toEqual(['새 셔츠', '내 셔츠'])
+    expect(loadCustomItems(2)).toEqual([])
+    localStorage.clear()
+  })
+
   it('loadCustomItems_skipsMalformedEntries', () => {
     const good = { id: 'custom:1', category: 'TOP', title: '셔츠', imageUrl: 'https://a.example/s.jpg', linkUrl: null, price: null, source: 'custom' }
-    localStorage.setItem('customItems', JSON.stringify([good, { source: 'custom' }, { ...good, category: 'HAT' }, { ...good, imageUrl: 'javascript:x' }, null]))
-    expect(loadCustomItems()).toEqual([good])
+    localStorage.setItem('customItems:1', JSON.stringify([good, { source: 'custom' }, { ...good, category: 'HAT' }, { ...good, imageUrl: 'javascript:x' }, null]))
+    expect(loadCustomItems(1)).toEqual([good])
     localStorage.clear()
   })
 
@@ -15,6 +41,11 @@ describe('customItem', () => {
     it('validInput_buildsItem_withCleanedValues', () => {
       const r = buildCustomItem('TOP', ok)
       expect(r).toMatchObject({ item: { category: 'TOP', title: '검정 후드', price: 39900, linkUrl: 'https://shop.example/p/0', source: 'custom' } })
+    })
+
+    it('imageFromAnotherHost_isRejected_likeTheServerDoes', () => {
+      expect(buildCustomItem('TOP', { ...ok, imageUrl: 'https://other.example/a.jpg' })).toHaveProperty('error')
+      expect(buildCustomItem('TOP', { ...ok, imageUrl: 'https://evilpstatic.net/a.jpg' })).toHaveProperty('error')
     })
 
     it('namePriceAndLink_areRequired', () => {
@@ -58,6 +89,10 @@ describe('customItem', () => {
     })
 
     it('givesNothing_forOtherAddresses', () => {
+      // the other kind of Musinsa picture address
+      expect(
+        musinsaProductLink('https://image.msscdn.net/thumbnails/images/prd_img/20240722/4265105/detail_4265105_17781320812423_big.jpg?w=1200'),
+      ).toBe('https://www.musinsa.com/products/4265105')
       expect(musinsaProductLink('https://shopping-phinf.pstatic.net/a.jpg')).toBeNull()
       expect(musinsaProductLink('https://image.msscdn.net/static/assets/bi/common/footer_navigation_musinsa.png')).toBeNull()
       expect(musinsaProductLink('https://evil.example/image.msscdn.net/goods_img/20260916/7345526/a.jpg')).toBeNull()

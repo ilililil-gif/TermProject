@@ -36,7 +36,7 @@ describe('CatalogPanel', () => {
 
   it('tabs_loadItemsOfCategory', async () => {
     const fn = mockItems(200, [item])
-    render(<CatalogPanel onPick={() => {}} />)
+    render(<CatalogPanel owner={1} onPick={() => {}} />)
     await userEvent.click(screen.getByRole('tab', { name: '하의' }))
     await waitFor(() => {
       const urls = fn.mock.calls.map((c) => c[0] as string)
@@ -47,21 +47,21 @@ describe('CatalogPanel', () => {
 
   it('emptyResult_showsEmptyMessage_notError', async () => {
     mockItems(200, [])
-    render(<CatalogPanel onPick={() => {}} />)
+    render(<CatalogPanel owner={1} onPick={() => {}} />)
     expect(await screen.findByText('상품이 없습니다')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('loadError_showsServerMessage', async () => {
     mockItems(500, { code: 'INTERNAL', message: '상품을 불러오지 못했습니다' })
-    render(<CatalogPanel onPick={() => {}} />)
+    render(<CatalogPanel owner={1} onPick={() => {}} />)
     expect(await screen.findByRole('alert')).toHaveTextContent('상품을 불러오지 못했습니다')
   })
 
   it('pick_callsOnPickWithTheItem', async () => {
     mockItems(200, [item])
     const onPick = vi.fn()
-    render(<CatalogPanel onPick={onPick} />)
+    render(<CatalogPanel owner={1} onPick={onPick} />)
     await userEvent.click(await screen.findByRole('button', { name: '흰 티셔츠 선택' }))
     expect(onPick).toHaveBeenCalledWith(item)
   })
@@ -75,7 +75,7 @@ describe('CatalogPanel: shop link and manual add', () => {
 
   it('musinsaLink_opensSearchInNewTab', async () => {
     mockItems(200, [])
-    render(<CatalogPanel onPick={() => {}} />)
+    render(<CatalogPanel owner={1} onPick={() => {}} />)
     await userEvent.click(screen.getByRole('tab', { name: '상의' }))
     const link = screen.getByRole('link', { name: '무신사에서 찾기' })
     expect(link).toHaveAttribute('href', expect.stringContaining('www.musinsa.com/search'))
@@ -87,7 +87,7 @@ describe('CatalogPanel: shop link and manual add', () => {
   it('manualAdd_callsOnPickWithCustomItem', async () => {
     mockItems(200, [])
     const onPick = vi.fn()
-    render(<CatalogPanel onPick={onPick} />)
+    render(<CatalogPanel owner={1} onPick={onPick} />)
     await userEvent.click(screen.getByText('이미지 주소로 상품 추가'))
     await userEvent.type(screen.getByLabelText(/^상품명/), '검정 후드')
     await userEvent.type(screen.getByLabelText('가격'), '39900')
@@ -101,7 +101,7 @@ describe('CatalogPanel: shop link and manual add', () => {
   it('manualAdd_badImage_showsError_andDoesNotPick', async () => {
     mockItems(200, [])
     const onPick = vi.fn()
-    render(<CatalogPanel onPick={onPick} />)
+    render(<CatalogPanel owner={1} onPick={onPick} />)
     await userEvent.click(screen.getByText('이미지 주소로 상품 추가'))
     await userEvent.type(screen.getByLabelText(/^상품명/), '검정 후드')
     await userEvent.type(screen.getByLabelText('이미지 주소'), 'http://x.com/a.jpg')
@@ -120,9 +120,9 @@ describe('CatalogPanel: what has to be filled in', () => {
   it('onlyImageAddress_asksForTheName', async () => {
     mockItems(200, [])
     const onPick = vi.fn()
-    render(<CatalogPanel onPick={onPick} />)
+    render(<CatalogPanel owner={1} onPick={onPick} />)
     await userEvent.click(screen.getByText('이미지 주소로 상품 추가'))
-    await userEvent.type(screen.getByLabelText('이미지 주소'), 'https://img.example/a.jpg')
+    await userEvent.type(screen.getByLabelText('이미지 주소'), 'https://shopping-phinf.pstatic.net/a.jpg')
     await userEvent.click(screen.getByRole('button', { name: '상의에 추가' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('상품명을 입력해 주세요')
     expect(onPick).not.toHaveBeenCalled()
@@ -131,7 +131,7 @@ describe('CatalogPanel: what has to be filled in', () => {
   it('musinsaPicture_needsNoLinkField', async () => {
     mockItems(200, [])
     const onPick = vi.fn()
-    render(<CatalogPanel onPick={onPick} />)
+    render(<CatalogPanel owner={1} onPick={onPick} />)
     await userEvent.click(screen.getByText('이미지 주소로 상품 추가'))
     await userEvent.type(screen.getByLabelText('이미지 주소'), 'https://image.msscdn.net/thumbnails/images/goods_img/20260101/7345526/a_500.jpg')
     expect(screen.queryByLabelText('상품 링크')).toBeNull()
@@ -172,7 +172,7 @@ describe('CatalogPanel: cutting the garment out of a photo', () => {
   it('adding_cutsTheKindOfTheTab_andTheItemUsesTheCutPicture', async () => {
     const fn = mockCutout(200, { imageUrl: '/api/cutouts/12' })
     const onPick = vi.fn()
-    render(<CatalogPanel onPick={onPick} />)
+    render(<CatalogPanel owner={1} onPick={onPick} />)
     await fill()
     await add()
     await waitFor(() => expect(onPick).toHaveBeenCalled())
@@ -187,7 +187,7 @@ describe('CatalogPanel: cutting the garment out of a photo', () => {
   it('adding_unchecked_usesThePhotoAsItIs_andAsksNoAi', async () => {
     const fn = mockCutout(200, { imageUrl: '/api/cutouts/12' })
     const onPick = vi.fn()
-    render(<CatalogPanel onPick={onPick} />)
+    render(<CatalogPanel owner={1} onPick={onPick} />)
     await fill()
     await userEvent.click(screen.getByRole('checkbox', { name: /누끼 따기/ }))
     await add()
@@ -198,7 +198,7 @@ describe('CatalogPanel: cutting the garment out of a photo', () => {
   it('adding_failedCut_showsTheMessage_andAddsNothing', async () => {
     mockCutout(429, { code: 'QUOTA', message: '오늘의 AI 체형 피팅 횟수(5회)를 모두 사용했습니다.' })
     const onPick = vi.fn()
-    render(<CatalogPanel onPick={onPick} />)
+    render(<CatalogPanel owner={1} onPick={onPick} />)
     await fill()
     await add()
     expect(await screen.findByRole('alert')).toHaveTextContent('모두 사용했습니다')
@@ -208,7 +208,7 @@ describe('CatalogPanel: cutting the garment out of a photo', () => {
 
 /** Fills in everything for one product and adds it. */
 async function addProduct() {
-  await userEvent.type(screen.getByLabelText('이미지 주소'), 'https://img.example/a.jpg')
+  await userEvent.type(screen.getByLabelText('이미지 주소'), 'https://shopping-phinf.pstatic.net/a.jpg')
   await userEvent.type(screen.getByLabelText('상품명'), '상의 상품')
   await userEvent.type(screen.getByLabelText('가격'), '1000')
   await userEvent.type(screen.getByLabelText('상품 링크'), 'https://shop.example/p/1')
@@ -223,14 +223,14 @@ describe('CatalogPanel: added items are listed', () => {
 
   it('addedItem_appearsInTheList_andSurvivesAReload', async () => {
     mockItems(200, [])
-    const first = render(<CatalogPanel onPick={() => {}} />)
+    const first = render(<CatalogPanel owner={1} onPick={() => {}} />)
     await userEvent.click(screen.getByText('이미지 주소로 상품 추가'))
     await addProduct()
     expect(await screen.findByRole('button', { name: '상의 상품 선택' })).toBeInTheDocument()
     first.unmount()
 
     mockItems(200, [])
-    render(<CatalogPanel onPick={() => {}} />)
+    render(<CatalogPanel owner={1} onPick={() => {}} />)
     expect(await screen.findByRole('button', { name: '상의 상품 선택' })).toBeInTheDocument()
     // only in its own category
     await userEvent.click(screen.getByRole('tab', { name: '하의' }))
@@ -239,7 +239,7 @@ describe('CatalogPanel: added items are listed', () => {
 
   it('sameImageAddedTwice_isListedOnce', async () => {
     mockItems(200, [])
-    render(<CatalogPanel onPick={() => {}} />)
+    render(<CatalogPanel owner={1} onPick={() => {}} />)
     await userEvent.click(screen.getByText('이미지 주소로 상품 추가'))
     for (let i = 0; i < 2; i++) {
       await addProduct()
@@ -251,7 +251,7 @@ describe('CatalogPanel: added items are listed', () => {
   it('addedItem_canBeDeleted_andStaysGoneAfterAReload', async () => {
     mockItems(200, [item])
     const onPick = vi.fn()
-    const first = render(<CatalogPanel onPick={onPick} />)
+    const first = render(<CatalogPanel owner={1} onPick={onPick} />)
     await screen.findByRole('button', { name: '흰 티셔츠 선택' })
     await userEvent.click(screen.getByText('이미지 주소로 상품 추가'))
     await addProduct()
@@ -264,7 +264,7 @@ describe('CatalogPanel: added items are listed', () => {
     first.unmount()
 
     mockItems(200, [item])
-    render(<CatalogPanel onPick={() => {}} />)
+    render(<CatalogPanel owner={1} onPick={() => {}} />)
     await screen.findByRole('button', { name: '흰 티셔츠 선택' })
     expect(screen.queryByRole('button', { name: '상의 상품 선택' })).toBeNull()
   })
@@ -272,7 +272,7 @@ describe('CatalogPanel: added items are listed', () => {
   it('exampleItem_canBeHiddenInThisBrowser_andShownAgain', async () => {
     mockItems(200, [item])
     const onPick = vi.fn()
-    const first = render(<CatalogPanel onPick={onPick} />)
+    const first = render(<CatalogPanel owner={1} onPick={onPick} />)
     await userEvent.click(await screen.findByRole('button', { name: '흰 티셔츠 삭제' }))
     expect(screen.queryByRole('button', { name: '흰 티셔츠 선택' })).toBeNull()
     expect(onPick).not.toHaveBeenCalled()
@@ -280,8 +280,8 @@ describe('CatalogPanel: added items are listed', () => {
 
     // still hidden after a reload
     mockItems(200, [item])
-    render(<CatalogPanel onPick={() => {}} />)
-    await userEvent.click(await screen.findByRole('button', { name: '숨긴 예시 상품 1개 다시 보기' }))
+    render(<CatalogPanel owner={1} onPick={() => {}} />)
+    await userEvent.click(await screen.findByRole('button', { name: '숨긴 디폴트 예시상품 1개 다시 보기' }))
     expect(screen.getByRole('button', { name: '흰 티셔츠 선택' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /다시 보기/ })).toBeNull()
   })
@@ -295,7 +295,7 @@ describe('CatalogPanel: all tab and empty tab', () => {
 
   it('allTab_isOpenFirst_andAsksForEveryKind', async () => {
     const fn = mockItems(200, [item])
-    render(<CatalogPanel onPick={() => {}} />)
+    render(<CatalogPanel owner={1} onPick={() => {}} />)
     expect(screen.getByRole('tab', { name: '전체' })).toHaveAttribute('aria-selected', 'true')
     await waitFor(() => expect(fn.mock.calls).toHaveLength(4))
   })
@@ -310,7 +310,7 @@ describe('CatalogPanel: free choice card', () => {
   it('freeCard_isOnInAKindWithNothingPicked_andClearsIt', async () => {
     mockItems(200, [item])
     const onFree = vi.fn()
-    render(<CatalogPanel onPick={() => {}} picked={['TOP']} onFree={onFree} />)
+    render(<CatalogPanel owner={1} onPick={() => {}} picked={['TOP']} onFree={onFree} />)
     expect(screen.queryByRole('button', { name: /자유 복장/ })).toBeNull()
     await userEvent.click(screen.getByRole('tab', { name: '상의' }))
     const card = await screen.findByRole('button', { name: /자유 복장/ })

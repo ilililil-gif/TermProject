@@ -4,6 +4,7 @@ import { api, apiPublic, messageOf, type Outfit } from '../api'
 import { useAuth, useLoginGate } from '../user/auth'
 import AiPreviewPanel from '../ai/AiPreviewPanel'
 import { MadeOn, OutfitInfo, OutfitThumb, OwnerLink } from './outfitViews'
+import { addItemsOfCopy } from './outfit'
 import { Tags } from './tags'
 
 export default function OutfitViewPage() {
@@ -94,6 +95,7 @@ export default function OutfitViewPage() {
                     requireLogin() &&
                     void act(async () => {
                       const copied = await api<Outfit>(`/api/outfits/${outfit.id}/copy`, { method: 'POST' })
+                      if (user) addItemsOfCopy(user.id, copied.items)
                       navigate(`/editor/${copied.id}`)
                     })
                   }
@@ -110,7 +112,7 @@ export default function OutfitViewPage() {
                   {mine ? '비공개' : '숨김'}
                 </button>
               )}
-              {mine && outfit.status === 'HIDDEN' && !outfit.hiddenByAdmin && (
+              {outfit.status === 'HIDDEN' && (outfit.hiddenByAdmin ? user?.role === 'ADMIN' : mine) && (
                 <button
                   onClick={() =>
                     void act(async () => setOutfit(await api<Outfit>(`/api/outfits/${outfit.id}/unhide`, { method: 'POST' })))

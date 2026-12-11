@@ -173,6 +173,19 @@ class AuthControllerTest {
 	}
 
 	@Test
+	void login_afterFiveWrongPasswords_isLockedEvenWithTheRightOne_andOtherNamesAreNot() throws Exception {
+		signup("user1", "password123").andExpect(status().isCreated());
+		signup("user2", "password123").andExpect(status().isCreated());
+		for (int i = 0; i < LoginThrottle.MAX_FAILS; i++) {
+			login("user1", "wrong-password").andExpect(status().isUnauthorized());
+		}
+
+		login("user1", "password123").andExpect(status().isTooManyRequests())
+				.andExpect(jsonPath("$.code").value("QUOTA_EXCEEDED"));
+		login("user2", "password123").andExpect(status().isOk());
+	}
+
+	@Test
 	void login_success_returnsTokenAndUser() throws Exception {
 		signup("user1", "password123").andExpect(status().isCreated());
 
@@ -276,7 +289,7 @@ class AuthControllerTest {
 		assertThat(outfits.findAll()).extracting(Outfit::getTitle)
 				.containsExactlyInAnyOrder("남는 코디", "(복사) 떠나는 코디");
 		assertThat(likes.count()).isZero();
-		assertThat(aiPreviews.count()).isZero();
+		assertThat(aiPreviews.count()).isEqualTo(1); // usage rows are kept so the server-wide daily count does not drop
 		assertThat(figures.count()).isZero();
 		// only the leaver's picture goes, even though the other one shows the deleted outfit
 		assertThat(aiPictures.count()).isEqualTo(1);
@@ -293,10 +306,6 @@ class AuthControllerTest {
 
 	@Autowired
 	BodyFigureRepository figures;
-	@Autowired
-	BodyProfileRepository oldBodies;
-	@Autowired
-	BodyMigration migration;
 
 	private ResultActions addBody(String token, String name, String body) throws Exception {
 		return mvc.perform(post("/api/auth/me/bodies").header("Authorization", "Bearer " + token)
@@ -386,24 +395,6 @@ class AuthControllerTest {
 	}
 
 	@Test
-	void body_savedBeforeThereWereSeveral_isMovedOnce_asMe() throws Exception {
-		String token = tokenFor("user1");
-		BodyProfile old = new BodyProfile(users.findByUsername("user1").orElseThrow().getId());
-		old.replace(new BodyDto(171.0, null, null, null, null, null, null, null, null, null, BodyType.FEMALE));
-		oldBodies.save(old);
-
-		migration.run(null);
-		migration.run(null);
-
-		listBodies(token).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].name").value("나"))
-				.andExpect(jsonPath("$[0].body.height").value(171.0)).andExpect(jsonPath("$[0].body.type").value("FEMALE"));
-		assertThat(oldBodies.count()).isZero();
-	}
-
-	@Autowired
-	NicknameMigration nicknames;
-
-	@Test
 	void signup_nickname_isTrimmed_shownToOthers_andKeptApartFromTheUsername() throws Exception {
 		signup("user1", "  멋쟁이  ", "password123").andExpect(status().isCreated())
 				.andExpect(jsonPath("$.username").value("user1")).andExpect(jsonPath("$.nickname").value("멋쟁이"));
@@ -430,20 +421,6 @@ class AuthControllerTest {
 		signup("user1", nickname, "password123").andExpect(status().isBadRequest());
 
 		assertThat(users.count()).isZero();
-	}
-
-	@Test
-	void nicknameMigration_fillsOldAccounts_withoutDuplicates_once() {
-		users.save(new User("first", "abcdefghij", "hash", Role.USER));
-		User old = new User("abcdefghijklm", "hash", Role.USER);
-		old.setNickname(null);
-		users.save(old);
-
-		nicknames.run(null);
-		nicknames.run(null);
-
-		assertThat(users.findByUsername("abcdefghijklm").orElseThrow().getNickname()).isEqualTo("abcdefghi2");
-		assertThat(users.findByUsername("first").orElseThrow().getNickname()).isEqualTo("abcdefghij");
 	}
 
 	private ResultActions rename(String token, String nickname) throws Exception {
@@ -478,15 +455,6 @@ class AuthControllerTest {
 				.andExpect(status().isUnauthorized());
 
 		assertThat(users.findByUsername("user1").orElseThrow().getNickname()).isEqualTo("하나");
-	}
-
-	@Test
-	void nicknameMigration_dropsTheUnderscore() {
-		users.save(new User("my_name", "hash", Role.USER));
-
-		nicknames.run(null);
-
-		assertThat(users.findByUsername("my_name").orElseThrow().getNickname()).isEqualTo("myname");
 	}
 
 	@Test

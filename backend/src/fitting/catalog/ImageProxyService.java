@@ -15,16 +15,15 @@ import fitting.common.ApiException.ValidationException;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Fetches a product picture on the browser's behalf, because the browser may not read pixels of a picture
- * from another site. This is a server-side request to a user-supplied address, so it is locked down:
- * https only, no credentials or odd ports, host must be on the allow list, the host must not resolve to
+ * Fetches a product picture for the AI features, which hand its bytes to the image model. This is a server-side
+ * request to a user-supplied address, so it is locked down: https only, no credentials or odd ports, host must be on the allow list, the host must not resolve to
  * an internal address, no redirects, only raster images, at most 5 MB.
  */
 @Service
 public class ImageProxyService {
 
 	static final int MAX_BYTES = 5 * 1024 * 1024;
-	// SVG is deliberately absent: it can carry scripts, and we would serve it from our own origin.
+	// SVG is deliberately absent: the image model takes raster pictures only, and SVG can carry scripts.
 	private static final Set<String> ALLOWED_TYPES = Set.of("image/png", "image/jpeg", "image/gif", "image/webp");
 
 	private final ImageFetcher fetcher;
@@ -87,7 +86,13 @@ public class ImageProxyService {
 	}
 
 	private boolean isAllowedHost(String host) {
-		return allowedHostSuffixes.stream().anyMatch(s -> host.equals(s) || host.endsWith("." + s));
+		return isAllowedHost(allowedHostSuffixes, host);
+	}
+
+	/** Also used to check the picture address of an outfit item, so the screen and the proxy accept the same hosts. */
+	public static boolean isAllowedHost(List<String> suffixes, String host) {
+		String name = host.toLowerCase(Locale.ROOT);
+		return suffixes.stream().map(s -> s.toLowerCase(Locale.ROOT)).anyMatch(s -> name.equals(s) || name.endsWith("." + s));
 	}
 
 	/** Second line of defence: an allowed name that points at an internal address is still refused. */

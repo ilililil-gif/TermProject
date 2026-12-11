@@ -48,7 +48,7 @@ import fitting.user.User.Role;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = { "app.gemini.api-key=test-key", "app.gemini.daily-limit=2" })
+@TestPropertySource(properties = { "app.gemini.api-key=test-key", "app.gemini.daily-limit=2", "app.gemini.total-daily-limit=3" })
 class AiPreviewControllerTest {
 
 	static final byte[] RESULT = { 7, 7, 7 };
@@ -96,6 +96,24 @@ class AiPreviewControllerTest {
 				item(Category.SHOES, "/demo/shoes.png"),
 				item(Category.TOP, "/demo/top.png"),
 				item(Category.BOTTOM, "/demo/bottom.png"))));
+	}
+
+	@Test
+	void preview_bundledWebpPictures_areSentAsWebp() throws Exception {
+		Outfit o = outfits.create(owner, new OutfitRequest("새 샘플", List.of(
+				item(Category.TOP, "/demo/top2.webp"),
+				item(Category.BOTTOM, "/demo/bottom2.webp"),
+				item(Category.SHOES, "/demo/shoes2.webp"))));
+
+		preview(o.getId(), ownerToken).andExpect(status().isOk());
+
+		@SuppressWarnings("unchecked")
+		ArgumentCaptor<List<GeminiImageClient.InputImage>> images = ArgumentCaptor.forClass(List.class);
+		verify(gemini).generate(anyString(), images.capture());
+		assertThat(images.getValue()).filteredOn(i -> !i.label().startsWith("BODY")).hasSize(3).allSatisfy(i -> {
+			assertThat(i.bytes()).isNotEmpty();
+			assertThat(i.mimeType()).isEqualTo("image/webp");
+		});
 	}
 
 	ResultActions preview(Long id, String token) throws Exception {
@@ -167,6 +185,42 @@ class AiPreviewControllerTest {
 		preview(o.getId(), ownerToken).andExpect(status().isTooManyRequests());
 
 		preview(o.getId(), otherToken).andExpect(status().isOk());
+	}
+
+	@Test
+	void preview_parallelRequests_neverGoOverTheDailyLimit() throws Exception {
+		Long id = outfitWithDemoItems().getId();
+		when(gemini.generate(anyString(), any())).thenAnswer(call -> {
+			Thread.sleep(300); // long enough that every request is inside the check before the first one ends
+			return new GeminiImageClient.GeneratedImage(RESULT, "image/png");
+		});
+		var pool = java.util.concurrent.Executors.newFixedThreadPool(6);
+		List<java.util.concurrent.Future<Integer>> codes = new java.util.ArrayList<>();
+		for (int i = 0; i < 6; i++) {
+			codes.add(pool.submit(() -> preview(id, ownerToken).andReturn().getResponse().getStatus()));
+		}
+		int ok = 0;
+		for (var code : codes) {
+			ok += code.get() == 200 ? 1 : 0;
+		}
+		pool.shutdown();
+
+		assertThat(ok).isEqualTo(2);
+		verify(gemini, org.mockito.Mockito.times(2)).generate(anyString(), any());
+	}
+
+	@Test
+	void preview_serverWideLimit_stopsEveryone_evenWithNewAccounts() throws Exception {
+		Outfit o = outfits.publish(owner, outfitWithDemoItems().getId());
+		preview(o.getId(), ownerToken).andExpect(status().isOk());
+		preview(o.getId(), ownerToken).andExpect(status().isOk());
+		preview(o.getId(), otherToken).andExpect(status().isOk());
+
+		String third = jwt.issue(users.save(new User("third", "hash", Role.USER)));
+
+		preview(o.getId(), third).andExpect(status().isTooManyRequests());
+		mvc.perform(get("/api/ai/status").header("Authorization", "Bearer " + third))
+				.andExpect(jsonPath("$.remainingToday").value(0));
 	}
 
 	@Test
@@ -280,6 +334,23 @@ class AiPreviewControllerTest {
 	}
 
 	@Test
+	void preview_useBody_keepsOnlyTheNewestPictures() throws Exception {
+		long mine = figure(owner, "나", new BodyDto(170.0, null, null, null, null, null, null, null, null, null, null));
+		Long oldest = null;
+		for (int i = 0; i < AiPreviewService.MAX_KEPT_PICTURES; i++) {
+			Long id = pictures.save(new AiPicture(owner.getId(), 1L, "옛 사진", "나", "image/png", new byte[] { 1 },
+					java.time.Instant.parse("2020-01-01T00:00:00Z").plusSeconds(i))).getId();
+			oldest = oldest == null ? id : oldest;
+		}
+
+		previewWith(outfitWithDemoItems().getId(), ownerToken, "{\"bodyId\":" + mine + "}").andExpect(status().isOk())
+				.andExpect(jsonPath("$.saved").value(true));
+
+		assertThat(pictures.count()).isEqualTo(AiPreviewService.MAX_KEPT_PICTURES);
+		assertThat(pictures.findById(oldest)).isEmpty();
+	}
+
+	@Test
 	void preview_useBody_keepsThePicture_privately_andDeletingItGivesNoTryBack() throws Exception {
 		long mine = figure(owner, "아빠", new BodyDto(170.0, null, null, null, null, null, null, null, null, null, null));
 		Outfit o = outfitWithDemoItems();
@@ -319,14 +390,23 @@ class AiPreviewControllerTest {
 	}
 
 	@Test
-	void preview_mannequinOrFailed_keepsNoPicture() throws Exception {
+	void preview_failed_keepsNoPicture() throws Exception {
 		long mine = figure(owner, "나", new BodyDto(170.0, null, null, null, null, null, null, null, null, null, null));
 		Long id = outfitWithDemoItems().getId();
-		previewWith(id, ownerToken, "{}").andExpect(jsonPath("$.saved").value(false));
 		when(gemini.generate(anyString(), any())).thenThrow(new UpstreamException("down"));
 		previewWith(id, ownerToken, "{\"bodyId\":" + mine + "}").andExpect(status().isBadGateway());
 
 		assertThat(pictures.count()).isZero();
+	}
+
+	@Test
+	void preview_withoutSavedBody_isKeptUnderTheAverageName() throws Exception {
+		Long id = outfitWithDemoItems().getId();
+
+		previewWith(id, ownerToken, "{\"average\":\"FEMALE\"}").andExpect(jsonPath("$.saved").value(true));
+		previewWith(id, ownerToken, "{}").andExpect(jsonPath("$.saved").value(true));
+
+		assertThat(pictures.findAll()).extracting(AiPicture::getBodyName).containsExactlyInAnyOrder("평균 여성", "평균 체형");
 	}
 
 	@Test

@@ -140,6 +140,8 @@ export const draftStore = {
 /** Same limits as the backend (OutfitService), so a bad value is caught here instead of when the outfit is saved. */
 const MAX_TITLE = 200
 const MAX_URL = 1000
+// Same shops the server accepts for item images (app.image-proxy.allowed-host-suffixes); keep both lists in step.
+const IMAGE_HOST_SUFFIXES = ['pstatic.net', 'msscdn.net']
 
 export interface CustomItemInput {
   title: string
@@ -156,11 +158,12 @@ export function musinsaSearchUrl(category: Category): string {
 }
 
 /**
- * A Musinsa product picture lives at .../goods_img/<date>/<product id>/<file>, and the product page at /products/<id>
- * (checked on one product: the page's own picture has the same id). Any other address gives no link.
+ * A Musinsa product picture lives at .../goods_img/<date>/<product id>/<file> or .../prd_img/<date>/<product id>/<file>,
+ * and the product page at /products/<id> (checked on one product of each kind: the page's own picture has the same id).
+ * Any other address gives no link.
  */
 export function musinsaProductLink(imageUrl: string): string | null {
-  const match = /^https:\/\/image\.msscdn\.net\/[^?#]*\/goods_img\/\d+\/(\d+)\//.exec(imageUrl.trim())
+  const match = /^https:\/\/image\.msscdn\.net\/[^?#]*\/(?:goods_img|prd_img)\/\d+\/(\d+)\//.exec(imageUrl.trim())
   return match ? `https://www.musinsa.com/products/${match[1]}` : null
 }
 
@@ -175,11 +178,19 @@ function isHttps(value: string): boolean {
   }
 }
 
+function isShopImageHost(value: string): boolean {
+  const host = new URL(value).hostname
+  return IMAGE_HOST_SUFFIXES.some((suffix) => host === suffix || host.endsWith(`.${suffix}`))
+}
+
 /** Turns what the user pasted into a catalog item that goes through the same picking flow as an example item. */
 export function buildCustomItem(category: Category, input: CustomItemInput): CustomItemResult {
   const imageUrl = input.imageUrl.trim()
   if (!isHttps(imageUrl)) {
     return { error: '이미지 주소는 https://로 시작해야 합니다' }
+  }
+  if (!isShopImageHost(imageUrl)) {
+    return { error: '이미지는 네이버(pstatic.net)나 무신사(msscdn.net) 주소만 쓸 수 있습니다' }
   }
   const title = input.title.trim()
   if (!title) {
@@ -217,7 +228,9 @@ export function buildCustomItem(category: Category, input: CustomItemInput): Cus
   }
 }
 
+// Kept per account: the same browser can be used by several people, and each only sees what they added themselves.
 const STORE_KEY = 'customItems'
+const storeKey = (owner: number) => `${STORE_KEY}:${owner}`
 const MAX_KEPT = 30
 
 /** Only entries with every field the picker needs: anything older or edited by hand is skipped. */
@@ -235,10 +248,10 @@ function isCustomItem(i: unknown): i is CatalogItem {
   )
 }
 
-/** Items the user added by hand, newest first. They stay in this browser so the list is still there after a reload. */
-export function loadCustomItems(): CatalogItem[] {
+/** Items this account added by hand, newest first. They stay in this browser so the list is still there after a reload. */
+export function loadCustomItems(owner: number): CatalogItem[] {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(STORE_KEY) ?? '[]')
+    const parsed: unknown = JSON.parse(localStorage.getItem(storeKey(owner)) ?? '[]')
     return Array.isArray(parsed) ? parsed.filter(isCustomItem) : []
   } catch {
     return []
@@ -254,38 +267,60 @@ function storeList<T>(key: string, list: T[]): T[] {
   return list
 }
 
-const storeCustomItems = (items: CatalogItem[]) => storeList(STORE_KEY, items)
+const storeCustomItems = (owner: number, items: CatalogItem[]) => storeList(storeKey(owner), items)
 
 /** Puts the item first. The same picture added again moves up instead of appearing twice. */
-export function rememberCustomItem(item: CatalogItem): CatalogItem[] {
+export function rememberCustomItem(owner: number, item: CatalogItem): CatalogItem[] {
   return storeCustomItems(
-    [item, ...loadCustomItems().filter((i) => !(i.category === item.category && i.imageUrl === item.imageUrl))].slice(0, MAX_KEPT),
+    owner,
+    [item, ...loadCustomItems(owner).filter((i) => !(i.category === item.category && i.imageUrl === item.imageUrl))].slice(0, MAX_KEPT),
   )
 }
 
 /** Takes an added item out of the list. An outfit that already uses it keeps its own copy. */
-export function forgetCustomItem(id: string): CatalogItem[] {
-  return storeCustomItems(loadCustomItems().filter((i) => i.id !== id))
+export function forgetCustomItem(owner: number, id: string): CatalogItem[] {
+  return storeCustomItems(owner, loadCustomItems(owner).filter((i) => i.id !== id))
+}
+
+/** Puts the pieces of a copied outfit that this account does not have yet into its own list. Example items (/demo pictures) are on everyone's list already, so they are skipped. */
+export function addItemsOfCopy(owner: number, items: OutfitItem[]): void {
+  const have = loadCustomItems(owner)
+  const fresh: CatalogItem[] = []
+  items.forEach((piece, n) => {
+    const item: CatalogItem = {
+      id: `custom:${Date.now()}-${n}`,
+      category: piece.category,
+      title: piece.title,
+      imageUrl: piece.imageUrl,
+      linkUrl: piece.linkUrl,
+      price: piece.price,
+      source: 'custom',
+    }
+    const known = [...have, ...fresh].some((i) => i.category === item.category && i.imageUrl === item.imageUrl)
+    if (isCustomItem(item) && !known) fresh.push(item)
+  })
+  if (fresh.length > 0) storeCustomItems(owner, [...fresh, ...have].slice(0, MAX_KEPT))
 }
 
 const HIDDEN_KEY = 'hiddenCatalogItems'
+const hiddenKey = (owner: number) => `${HIDDEN_KEY}:${owner}`
 
-/** Example items the user deleted. They are only hidden in this browser: the server keeps them for everyone else. */
-export function loadHiddenItemIds(): string[] {
+/** Example items this account deleted. They are only hidden in this browser: the server keeps them for everyone else. */
+export function loadHiddenItemIds(owner: number): string[] {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]')
+    const parsed: unknown = JSON.parse(localStorage.getItem(hiddenKey(owner)) ?? '[]')
     return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : []
   } catch {
     return []
   }
 }
 
-export function hideExampleItem(id: string): string[] {
-  return storeList(HIDDEN_KEY, [...loadHiddenItemIds().filter((i) => i !== id), id])
+export function hideExampleItem(owner: number, id: string): string[] {
+  return storeList(hiddenKey(owner), [...loadHiddenItemIds(owner).filter((i) => i !== id), id])
 }
 
-export function showHiddenItems(): string[] {
-  return storeList<string>(HIDDEN_KEY, [])
+export function showHiddenItems(owner: number): string[] {
+  return storeList<string>(hiddenKey(owner), [])
 }
 
 /** The four boxes on "my outfits", in the order shown. */

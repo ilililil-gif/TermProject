@@ -66,8 +66,9 @@ public class Outfit {
 	@Column(nullable = false)
 	private Instant createdAt;
 
-	// At most one item per category, so this list has at most 3 entries: loading it eagerly is cheap.
+	// At most one item per kind of clothing plus 10 accessories (14 in all): loading it eagerly is cheap.
 	@OneToMany(mappedBy = "outfit", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+	@org.hibernate.annotations.BatchSize(size = 50)
 	@OrderBy("id")
 	private List<OutfitItem> items = new ArrayList<>();
 
@@ -143,9 +144,6 @@ public class Outfit {
 	public void unhide() {
 		if (status != OutfitStatus.HIDDEN) {
 			throw new InvalidStateException("비공개 코디만 공개로 바꿀 수 있습니다.");
-		}
-		if (isHiddenByAdmin()) {
-			throw new InvalidStateException("관리자가 숨긴 코디는 다시 공개할 수 없습니다.");
 		}
 		status = OutfitStatus.PUBLISHED;
 		hiddenByAdmin = null;
@@ -224,8 +222,8 @@ public class Outfit {
 	}
 
 	/**
-	 * DRAFT (temporary save) -> PUBLISHED or HIDDEN (private), then PUBLISHED <-> HIDDEN. Only the owner can go back to
-	 * PUBLISHED, and not if an admin hid it. A copy stays a DRAFT.
+	 * DRAFT (temporary save) -> PUBLISHED or HIDDEN (private), then PUBLISHED <-> HIDDEN. Back to PUBLISHED: the owner
+	 * for an outfit the owner hid, only the admin who hid it otherwise. A copy stays a DRAFT.
 	 */
 	public enum OutfitStatus {
 		DRAFT, PUBLISHED, HIDDEN

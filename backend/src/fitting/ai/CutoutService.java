@@ -2,7 +2,6 @@ package fitting.ai;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -11,7 +10,6 @@ import fitting.ai.GeminiImageClient.GeminiProperties;
 import fitting.catalog.ImageProxyService;
 import fitting.catalog.ProxiedImage;
 import fitting.common.ApiException.NotFoundException;
-import fitting.common.ApiException.QuotaExceededException;
 import fitting.common.ApiException.UnavailableException;
 import fitting.common.ApiException.ValidationException;
 import fitting.outfit.OutfitItem.Category;
@@ -32,19 +30,21 @@ public class CutoutService {
 			+ "hidden in a natural way. The background must be pure, solid white (#FFFFFF) with nothing else: no "
 			+ "shadows, no floor, no text, no logos that are not on the garment.";
 
+	static final int MAX_KEPT = 50;
+
 	private final GeminiImageClient gemini;
 	private final GeminiProperties properties;
 	private final ImageProxyService imageProxy;
-	private final AiPreviewRepository previews;
+	private final AiQuota quota;
 	private final CutoutRepository cutouts;
 	private final Clock clock;
 
 	public CutoutService(GeminiImageClient gemini, GeminiProperties properties, ImageProxyService imageProxy,
-			AiPreviewRepository previews, CutoutRepository cutouts, Clock clock) {
+			AiQuota quota, CutoutRepository cutouts, Clock clock) {
 		this.gemini = gemini;
 		this.properties = properties;
 		this.imageProxy = imageProxy;
-		this.previews = previews;
+		this.quota = quota;
 		this.cutouts = cutouts;
 		this.clock = clock;
 	}
@@ -60,17 +60,22 @@ public class CutoutService {
 		if (imageUrl == null || !imageUrl.startsWith("https://")) {
 			throw new ValidationException("이미지 주소는 https 주소여야 합니다.");
 		}
-		int limit = properties.dailyLimit();
-		Instant startOfDay = LocalDate.now(clock).atStartOfDay(clock.getZone()).toInstant();
-		if (previews.countByUserIdAndCreatedAtGreaterThanEqual(actor.getId(), startOfDay) >= limit) {
-			throw new QuotaExceededException("오늘의 AI 체형 피팅 횟수(" + limit + "회)를 모두 사용했습니다.");
+		// Cut-outs no outfit shows are only kept for the newest ones, so the table does not grow without end.
+		List<Long> made = cutouts.idsNewestFirst(actor.getId());
+		if (made.size() > MAX_KEPT) {
+			cutouts.deleteUnused(made.subList(MAX_KEPT, made.size()));
 		}
-		ProxiedImage source = imageProxy.fetch(imageUrl);
-		var generated = gemini.generate(PROMPT.formatted(kind(category)),
-				List.of(new GeminiImageClient.InputImage("PHOTO", source.bytes(), source.contentType())));
-		previews.save(new AiPreview(actor.getId(), Instant.now(clock)));
-		Cutout saved = cutouts.save(new Cutout(actor.getId(), BackgroundRemover.cutOut(generated.bytes()), Instant.now(clock)));
-		return "/api/cutouts/" + saved.getId();
+		AiPreview reservation = quota.reserve(actor.getId());
+		try {
+			ProxiedImage source = imageProxy.fetch(imageUrl);
+			var generated = gemini.generate(PROMPT.formatted(kind(category)),
+					List.of(new GeminiImageClient.InputImage("PHOTO", source.bytes(), source.contentType())));
+			Cutout saved = cutouts.save(new Cutout(actor.getId(), BackgroundRemover.cutOut(generated.bytes()), Instant.now(clock)));
+			return "/api/cutouts/" + saved.getId();
+		} catch (RuntimeException e) {
+			quota.release(reservation); // only a picture that was made counts
+			throw e;
+		}
 	}
 
 	public byte[] picture(Long id) {

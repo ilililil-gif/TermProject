@@ -17,5 +17,9 @@ public interface AiPictureRepository extends JpaRepository<AiPicture, Long> {
 
 	Optional<AiPicture> findByIdAndUserId(Long id, Long userId);
 
+	/** Ids of one user's pictures, newest first. */
+	@Query("select p.id from AiPicture p where p.userId = ?1 order by p.createdAt desc, p.id desc")
+	List<Long> idsNewestFirst(Long userId);
+
 	void deleteByUserId(Long userId);
 }

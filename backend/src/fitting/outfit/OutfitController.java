@@ -1,6 +1,8 @@
 package fitting.outfit;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -36,13 +38,19 @@ public class OutfitController {
 	@GetMapping("/mine")
 	public List<OutfitResponse> mine() {
 		User actor = currentUser.require();
-		return service.listMine(actor).stream().map(o -> toResponse(o, actor)).toList();
+		return toResponses(service.listMine(actor), actor);
 	}
 
 	@GetMapping("/liked")
 	public List<OutfitResponse> liked() {
 		User actor = currentUser.require();
-		return service.listLiked(actor).stream().map(o -> toResponse(o, actor)).toList();
+		return toResponses(service.listLiked(actor), actor);
+	}
+
+	@GetMapping("/hidden")
+	public List<OutfitResponse> hidden() {
+		User actor = currentUser.require();
+		return toResponses(service.listHiddenByAdmin(actor), actor);
 	}
 
 	@GetMapping("/public")
@@ -51,7 +59,7 @@ public class OutfitController {
 			@RequestParam(required = false) String q, @RequestParam(required = false) String by) {
 		FeedSort order = FeedSort.parse(sort);
 		User actor = currentUser.findOrNull();
-		return service.listPublic(page, order, owner, q, by).stream().map(o -> toResponse(o, actor)).toList();
+		return toResponses(service.listPublic(page, order, owner, q, by), actor);
 	}
 
 	@GetMapping("/{id}")
@@ -125,7 +133,18 @@ public class OutfitController {
 		return toResponse(service.copy(actor, id), actor);
 	}
 
-	// One count query and one exists query per outfit: fine for pages of 20.
+	// A list takes its like counts with two queries in all, not two per outfit.
+	private List<OutfitResponse> toResponses(List<Outfit> list, User viewer) {
+		if (list.isEmpty()) {
+			return List.of();
+		}
+		List<Long> ids = list.stream().map(Outfit::getId).toList();
+		Map<Long, Long> counts = service.likeCounts(ids);
+		Set<Long> liked = viewer == null ? Set.of() : service.likedAmong(ids, viewer.getId());
+		return list.stream()
+				.map(o -> OutfitResponse.from(o, counts.getOrDefault(o.getId(), 0L), liked.contains(o.getId()))).toList();
+	}
+
 	private OutfitResponse toResponse(Outfit outfit, User viewer) {
 		return OutfitResponse.from(outfit, service.likeCount(outfit.getId()),
 				viewer != null && service.isLikedBy(outfit.getId(), viewer.getId()));

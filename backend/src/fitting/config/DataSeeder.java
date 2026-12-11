@@ -2,6 +2,9 @@ package fitting.config;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,9 +15,12 @@ import org.springframework.stereotype.Component;
 
 import fitting.catalog.CatalogItem;
 import fitting.catalog.CatalogItemRepository;
+import fitting.outfit.Gender;
 import fitting.outfit.Outfit;
 import fitting.outfit.OutfitRepository;
 import fitting.outfit.OutfitService;
+import fitting.outfit.Season;
+import fitting.outfit.Style;
 import fitting.user.User;
 import fitting.user.UserRepository;
 import fitting.outfit.OutfitDtos.OutfitItemRequest;
@@ -33,12 +39,11 @@ public class DataSeeder implements CommandLineRunner {
 
 	private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
 
-	/** One example product: what the catalog offers and what the seeded outfits wear. Its picture is /demo/<category>.png. */
-	record DemoProduct(Category category, String title, String link, int price) {
-
-		String imageUrl() {
-			return "/demo/" + category.name().toLowerCase() + ".png";
-		}
+	/**
+	 * One example product: what the catalog offers and what the seeded outfits wear. The picture is either bundled under
+	 * /demo/ or a Musinsa picture address (shown from the shop, not stored here). A null price means "not listed".
+	 */
+	record DemoProduct(Category category, String title, String imageUrl, String link, Integer price) {
 
 		CatalogItem toCatalogItem() {
 			return new CatalogItem(category, title, imageUrl(), link, price);
@@ -46,18 +51,29 @@ public class DataSeeder implements CommandLineRunner {
 
 		/** The placement is not drawn anymore; the fixed values only satisfy the API. */
 		OutfitItemRequest toOutfitItem() {
-			return new OutfitItemRequest(category, title, imageUrl(), link, price, 0.5, 0.5, 1);
+			return new OutfitItemRequest(category, title, imageUrl, link, price, 0.5, 0.5, 1);
 		}
 	}
 
 	// Names, sale prices and links as listed on Musinsa on 2026-12-07. The landing page (frontend/src/HeroLook.tsx) shows
 	// the same three products; change both together.
-	static final DemoProduct TOP = new DemoProduct(Category.TOP, "이지스티치 다이렉션 기모 맨투맨",
+	static final DemoProduct TOP = new DemoProduct(Category.TOP, "이지스티치 다이렉션 기모 맨투맨", "/demo/top.png",
 			"https://www.musinsa.com/products/7675619", 24400);
-	static final DemoProduct BOTTOM = new DemoProduct(Category.BOTTOM, "다이브인 루즈드 와이드 플레어 데님 팬츠",
+	static final DemoProduct BOTTOM = new DemoProduct(Category.BOTTOM, "다이브인 루즈드 와이드 플레어 데님 팬츠", "/demo/bottom.png",
 			"https://www.musinsa.com/products/7242243", 109000);
-	static final DemoProduct SHOES = new DemoProduct(Category.SHOES, "킨치 PIMO 샌드",
+	static final DemoProduct SHOES = new DemoProduct(Category.SHOES, "킨치 PIMO 샌드", "/demo/shoes.png",
 			"https://www.musinsa.com/products/5110946", 134250);
+
+	// A second example of each kind: cut-out pictures bundled under /demo/, trimmed so they look as big as the first three.
+	static final DemoProduct TOP2 = new DemoProduct(Category.TOP, "부클 래글런 크롭 라운드 니트 OATMEAL",
+			"/demo/top2.webp",
+			"https://www.musinsa.com/products/5507292", 49820);
+	static final DemoProduct BOTTOM2 = new DemoProduct(Category.BOTTOM, "VLAD 원턱 커브드 트랙 스웻 팬츠_피그먼트 차콜",
+			"/demo/bottom2.webp",
+			"https://www.musinsa.com/products/5367961", 25900);
+	static final DemoProduct SHOES2 = new DemoProduct(Category.SHOES, "스틱 러기드 화이트",
+			"/demo/shoes2.webp",
+			"https://www.musinsa.com/products/3453571", 66750);
 
 	private final SeedProperties properties;
 	private final UserRepository users;
@@ -100,31 +116,37 @@ public class DataSeeder implements CommandLineRunner {
 	}
 
 	private void seedCatalog() {
-		if (demoItems.count() > 0) {
-			return;
-		}
-		List<CatalogItem> items = List.of(TOP.toCatalogItem(), BOTTOM.toCatalogItem(), SHOES.toCatalogItem());
-		demoItems.saveAll(items);
+		// By title, so a database made before a product was added gets it too.
+		Set<String> have = demoItems.findAll().stream().map(CatalogItem::getTitle).collect(Collectors.toSet());
+		demoItems.saveAll(Stream.of(TOP, TOP2, BOTTOM, BOTTOM2, SHOES, SHOES2)
+				.filter(p -> !have.contains(p.title())).map(DemoProduct::toCatalogItem).toList());
 	}
 
-	/** Published example outfits so the public feed is not empty. Only when there are no outfits yet. */
+	/** Published example outfits so the public feed is not empty. One is added only if its owner has none with that title. */
 	private void seedOutfits() {
-		if (outfits.count() > 0) {
-			return;
-		}
 		User user1 = users.findByUsername("user1").orElse(null);
 		User user2 = users.findByUsername("user2").orElse(null);
 		if (user1 == null || user2 == null) {
 			return;
 		}
-		publish(user1, "기모 맨투맨 데일리룩", TOP, BOTTOM, SHOES);
-		publish(user2, "와이드 데님 코디", BOTTOM, SHOES);
-		publish(user1, "맨투맨에 데님", TOP, BOTTOM);
+		// All of them are unisex pieces, so every example outfit is for both genders.
+		publish(user1, "기모 맨투맨 데일리룩", List.of(Season.FALL, Season.WINTER), List.of(Style.CASUAL, Style.STREET), TOP, BOTTOM, SHOES);
+		publish(user2, "와이드 데님 코디", List.of(Season.SPRING, Season.FALL), List.of(Style.CASUAL, Style.VINTAGE), BOTTOM, SHOES);
+		publish(user1, "맨투맨에 데님", List.of(Season.SPRING, Season.FALL), List.of(Style.CASUAL), TOP, BOTTOM);
+		publish(user1, "오트밀 니트에 데님", List.of(Season.FALL, Season.WINTER), List.of(Style.CASUAL, Style.MINIMAL), TOP2, BOTTOM, SHOES);
+		publish(user2, "니트와 트랙 팬츠 데일리", List.of(Season.FALL, Season.WINTER), List.of(Style.SPORTY, Style.MINIMAL), TOP2, BOTTOM2, SHOES2);
+		publish(user1, "올 화이트 스니커즈 룩", List.of(Season.SPRING, Season.FALL), List.of(Style.STREET, Style.SPORTY), TOP, BOTTOM2, SHOES2);
+		publish(user2, "맨투맨에 트랙 팬츠", List.of(Season.FALL, Season.WINTER), List.of(Style.STREET, Style.SPORTY), TOP, BOTTOM2, SHOES);
+		publish(user1, "니트와 와이드 데님", List.of(Season.FALL, Season.WINTER), List.of(Style.CASUAL, Style.MINIMAL), TOP2, BOTTOM);
+		publish(user2, "가볍게 입는 니트 코디", List.of(Season.SPRING, Season.FALL), List.of(Style.MINIMAL, Style.CASUAL), TOP2, BOTTOM2, SHOES);
 	}
 
-	private void publish(User owner, String title, DemoProduct... products) {
+	private void publish(User owner, String title, List<Season> seasons, List<Style> styles, DemoProduct... products) {
+		if (outfits.findByOwnerIdOrderByIdDesc(owner.getId()).stream().anyMatch(o -> o.getTitle().equals(title))) {
+			return;
+		}
 		List<OutfitItemRequest> items = Arrays.stream(products).map(DemoProduct::toOutfitItem).toList();
-		Outfit outfit = outfitService.create(owner, new OutfitRequest(title, items));
+		Outfit outfit = outfitService.create(owner, new OutfitRequest(title, items, seasons, styles, List.of(Gender.MALE, Gender.FEMALE)));
 		outfitService.publish(owner, outfit.getId());
 	}
 

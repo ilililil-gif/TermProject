@@ -123,7 +123,7 @@ export default function AiPreviewPanel({ outfitId, savedVersion = 0 }: Props) {
           {figure ? (
             <p>‘{figure.name}’의 치수·체형 기준이 Google(Gemini)로 전송됩니다(이름은 보내지 않습니다). 적지 않은 치수는 평균값으로 채웁니다. 만든 사진은 ‘착용 사진’에 저장되며 나만 볼 수 있습니다.</p>
           ) : (
-            <p>{averageType === 'MALE' ? '한국인 평균 남성(키 172cm, 몸무게 74kg)' : '한국인 평균 여성(키 160cm, 몸무게 57kg)'} 체형으로 만듭니다.</p>
+            <p>{averageType === 'MALE' ? '한국인 평균 남성(키 172cm, 몸무게 74kg)' : '한국인 평균 여성(키 160cm, 몸무게 57kg)'} 체형으로 만듭니다. 만든 사진은 ‘착용 사진’에 저장되며 나만 볼 수 있습니다.</p>
           )}
           <button onClick={() => void run()}>피팅하기</button>
           <button onClick={() => setConfirming(false)}>취소</button>
