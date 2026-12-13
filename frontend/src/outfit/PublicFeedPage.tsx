@@ -6,7 +6,7 @@ import { PublicOutfitCard } from './outfitViews'
 import { addItemsOfCopy } from './outfit'
 import FeedFilters from './FeedFilters'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
 type Sort = 'latest' | 'popular'
 
 function Heart({ filled }: { filled: boolean }) {
@@ -46,9 +46,6 @@ export default function PublicFeedPage() {
   const [error, setError] = useState<string | null>(null)
   // While a copy is being made the button is locked, so a double click cannot make two copies.
   const [copying, setCopying] = useState(false)
-  // Admins also see the outfits they hid, below the feed; null while loading and for everyone else.
-  const isAdmin = user?.role === 'ADMIN'
-  const [hidden, setHidden] = useState<Outfit[] | null>(null)
   // Only the newest request may update the list (a slow answer for the old sort must not overwrite the new one).
   const latestRequest = useRef(0)
 
@@ -76,35 +73,6 @@ export default function PublicFeedPage() {
     setError(null)
     void loadPage(0, sort)
   }, [loadPage, sort])
-
-  useEffect(() => {
-    if (!isAdmin) {
-      setHidden(null)
-      return
-    }
-    let cancelled = false
-    api<Outfit[]>('/api/outfits/hidden')
-      .then((rows) => !cancelled && setHidden(rows))
-      .catch((e) => {
-        if (cancelled) return
-        setHidden([])
-        setError(messageOf(e))
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [isAdmin])
-
-  async function showAgain(o: Outfit) {
-    setError(null)
-    try {
-      await api<Outfit>(`/api/outfits/${o.id}/unhide`, { method: 'POST' })
-      setHidden((prev) => prev?.filter((x) => x.id !== o.id) ?? null)
-      void loadPage(0, sort)
-    } catch (e) {
-      setError(messageOf(e))
-    }
-  }
 
   async function like(o: Outfit) {
     if (!requireLogin()) return
@@ -235,24 +203,6 @@ export default function PublicFeedPage() {
         <button className="more" onClick={() => void loadPage(page + 1, sort)}>
           더 보기
         </button>
-      )}
-      {isAdmin && hidden !== null && (
-        <section aria-label="숨김 처리 코디">
-          <h3>숨김 처리 코디</h3>
-          {hidden.length === 0 ? (
-            <p className="empty">관리자가 숨긴 코디가 없습니다</p>
-          ) : (
-            <ul className="outfit-grid">
-              {hidden.map((o, n) => (
-                <PublicOutfitCard key={o.id} outfit={o} delayMs={(n % 4) * 70}>
-                  <div className="actions">
-                    <button onClick={() => void showAgain(o)}>공개</button>
-                  </div>
-                </PublicOutfitCard>
-              ))}
-            </ul>
-          )}
-        </section>
       )}
       </section>
     </div>

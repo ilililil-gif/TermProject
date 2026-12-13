@@ -7,6 +7,27 @@ describe('MyOutfitsPage', () => {
   beforeEach(() => localStorage.clear())
   afterEach(() => vi.unstubAllGlobals())
 
+  it('myOutfits_fullPage_showsMoreButton_andAsksForMoreOutfits', async () => {
+    const rows = Array.from({ length: 10 }, (_, n) => outfit({ id: n + 1, title: `코디${n + 1}`, status: 'DRAFT' }))
+    const api = mockApi({
+      'GET /api/auth/me': { status: 200, body: me },
+      'GET /api/outfits/mine': { status: 200, body: rows },
+    })
+    renderApp('/mine')
+    await userEvent.click(await screen.findByRole('button', { name: '더 보기' }))
+    await waitFor(() => expect(api.called('GET /api/outfits/mine')).toHaveLength(2))
+  })
+
+  it('myOutfits_fewOutfits_hasNoMoreButton', async () => {
+    mockApi({
+      'GET /api/auth/me': { status: 200, body: me },
+      'GET /api/outfits/mine': { status: 200, body: [outfit({ id: 1, title: '초안A', status: 'DRAFT' })] },
+    })
+    renderApp('/mine')
+    await screen.findByTestId('outfit-1')
+    expect(screen.queryByRole('button', { name: '더 보기' })).toBeNull()
+  })
+
   it('myOutfits_showsActionsPerStatus', async () => {
     mockApi({
       'GET /api/auth/me': { status: 200, body: me },

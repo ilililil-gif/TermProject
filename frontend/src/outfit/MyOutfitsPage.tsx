@@ -6,21 +6,25 @@ import { GROUPS, groupOf } from './outfit'
 import { MadeOn, OutfitThumb } from './outfitViews'
 import { Tags } from './tags'
 
+const PAGE_SIZE = 10
+
 export default function MyOutfitsPage() {
   const [outfits, setOutfits] = useState<Outfit[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // How many of the newest outfits to ask for; "더 보기" adds a page.
+  const [limit, setLimit] = useState(PAGE_SIZE)
   // The card whose deletion is being confirmed. Asked on the page: some embedded browsers suppress window.confirm().
   const [deleting, setDeleting] = useState<number | null>(null)
 
   const load = useCallback(async () => {
     try {
       await autosaveDone()
-      setOutfits(await api<Outfit[]>('/api/outfits/mine'))
+      setOutfits(await api<Outfit[]>(`/api/outfits/mine?limit=${limit}`))
     } catch (e) {
       setOutfits([])
       setError(messageOf(e))
     }
-  }, [])
+  }, [limit])
 
   useEffect(() => {
     void load()
@@ -119,6 +123,11 @@ export default function MyOutfitsPage() {
             </section>
           )
         })}
+      {outfits !== null && outfits.length >= limit && (
+        <button className="more" onClick={() => setLimit((n) => n + PAGE_SIZE)}>
+          더 보기
+        </button>
+      )}
     </section>
   )
 }

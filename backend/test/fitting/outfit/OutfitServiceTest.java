@@ -405,4 +405,16 @@ class OutfitServiceTest {
 
 		assertThat(service.listMine(owner)).extracting(Outfit::getId).containsExactly(mine.getId());
 	}
+
+	@Test
+	void listMine_limit_returnsOnlyTheNewestOnes() {
+		Outfit first = draft();
+		Outfit second = draft();
+		Outfit third = draft();
+
+		assertThat(service.listMine(owner, 2)).extracting(Outfit::getId).containsExactly(third.getId(), second.getId());
+		assertThat(service.listMine(owner, 0)).extracting(Outfit::getId).containsExactly(third.getId());
+		assertThat(service.listMine(owner, 1000)).extracting(Outfit::getId)
+				.containsExactly(third.getId(), second.getId(), first.getId());
+	}
 }
