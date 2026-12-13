@@ -36,9 +36,9 @@ public class OutfitController {
 	}
 
 	@GetMapping("/mine")
-	public List<OutfitResponse> mine() {
+	public List<OutfitResponse> mine(@RequestParam(defaultValue = "10") int limit) {
 		User actor = currentUser.require();
-		return toResponses(service.listMine(actor), actor);
+		return toResponses(service.listMine(actor, limit), actor);
 	}
 
 	@GetMapping("/liked")

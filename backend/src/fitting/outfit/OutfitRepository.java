@@ -12,6 +12,8 @@ public interface OutfitRepository extends JpaRepository<Outfit, Long> {
 
 	List<Outfit> findByOwnerIdOrderByIdDesc(Long ownerId);
 
+	List<Outfit> findByOwnerIdOrderByIdDesc(Long ownerId, Pageable page);
+
 	/** Outfits an admin hid, newest first. */
 	List<Outfit> findByStatusAndHiddenByAdminTrueOrderByCreatedAtDescIdDesc(OutfitStatus status, Pageable page);
 

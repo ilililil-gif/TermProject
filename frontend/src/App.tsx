@@ -9,6 +9,7 @@ import OutfitViewPage from './outfit/OutfitViewPage'
 import LikedOutfitsPage from './outfit/LikedOutfitsPage'
 import PicturesPage from './ai/PicturesPage'
 import MyInfoPage from './user/MyInfoPage'
+import AdminPage from './outfit/AdminPage'
 import UserMenu from './user/UserMenu'
 
 const isAuthPage = (pathname: string) => pathname === '/login' || pathname === '/signup'
@@ -35,6 +36,11 @@ function Layout() {
           <Link to="/outfits" aria-current={location.pathname === '/outfits' ? 'page' : undefined}>
             공개 코디
           </Link>
+          {user?.role === 'ADMIN' && (
+            <Link to="/admin" aria-current={location.pathname === '/admin' ? 'page' : undefined}>
+              관리자
+            </Link>
+          )}
         </nav>
         <div className="header-actions">
           {user ? (
@@ -70,6 +76,7 @@ function Layout() {
             <Route path="/mine" element={<RequireAuth><MyOutfitsPage /></RequireAuth>} />
             <Route path="/me" element={<RequireAuth><MyInfoPage /></RequireAuth>} />
             <Route path="/likes" element={<RequireAuth><LikedOutfitsPage /></RequireAuth>} />
+            <Route path="/admin" element={<RequireAuth><AdminPage /></RequireAuth>} />
             <Route path="/pictures" element={<RequireAuth><PicturesPage /></RequireAuth>} />
             <Route path="/editor/:id?" element={<RequireAuth><OutfitEditorPage /></RequireAuth>} />
             <Route path="*" element={<Navigate to="/" replace />} />

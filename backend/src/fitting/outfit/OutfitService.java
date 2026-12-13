@@ -43,7 +43,7 @@ import fitting.user.User.Role;
 public class OutfitService {
 
 	static final String COPY_PREFIX = "(복사) ";
-	static final int PAGE_SIZE = 20;
+	static final int PAGE_SIZE = 10;
 	private static final int MAX_ACCESSORIES = 10;
 	static final int MAX_TITLE = 20;
 	static final int MAX_ITEM_TITLE = 200;
@@ -243,6 +243,15 @@ public class OutfitService {
 	@Transactional(readOnly = true)
 	public List<Outfit> listMine(User actor) {
 		return outfits.findByOwnerIdOrderByIdDesc(actor.getId());
+	}
+
+	static final int MAX_MINE = 200;
+
+	/** The newest {@code limit} outfits of the actor (1 to 200), so the page can ask for more with a "더 보기" button. */
+	@Transactional(readOnly = true)
+	public List<Outfit> listMine(User actor, int limit) {
+		int safe = Math.max(1, Math.min(limit, MAX_MINE));
+		return outfits.findByOwnerIdOrderByIdDesc(actor.getId(), PageRequest.of(0, safe));
 	}
 
 	static final int MAX_HIDDEN_LIST = 100;
