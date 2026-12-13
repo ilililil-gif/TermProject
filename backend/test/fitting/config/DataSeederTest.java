@@ -58,8 +58,8 @@ class DataSeederTest {
 		seeder.run();
 
 		assertThat(users1).isEqualTo(3);
-		assertThat(items1).isEqualTo(9);
-		assertThat(outfits.count()).isEqualTo(12);
+		assertThat(items1).isEqualTo(12);
+		assertThat(outfits.count()).isEqualTo(18);
 		assertThat(users.count()).isEqualTo(users1);
 		assertThat(demoItems.count()).isEqualTo(items1);
 	}
@@ -83,14 +83,14 @@ class DataSeederTest {
 		seeder("", null).run();
 
 		assertThat(users.count()).isZero();
-		assertThat(demoItems.count()).isEqualTo(9);
+		assertThat(demoItems.count()).isEqualTo(12);
 	}
 
 	@Test
 	void seededCatalog_hasItemsInEveryCategory_withPictureAndMusinsaLink() throws Exception {
 		seeder("user-password-1", "admin-password-1").run();
 
-		var sizes = java.util.Map.of(Category.TOP, 2, Category.BOTTOM, 3, Category.SHOES, 2, Category.ACCESSORY, 2);
+		var sizes = java.util.Map.of(Category.TOP, 4, Category.BOTTOM, 4, Category.SHOES, 2, Category.ACCESSORY, 2);
 		for (Category category : Category.values()) {
 			assertThat(demoItems.findByCategoryOrderByIdAsc(category)).hasSize(sizes.get(category)).allSatisfy(item -> {
 				// bundled under /demo/, or a Musinsa picture address
@@ -108,7 +108,7 @@ class DataSeederTest {
 		seeder.run();
 		seeder.run();
 
-		assertThat(outfits.findAll()).hasSize(12).allSatisfy(o -> {
+		assertThat(outfits.findAll()).hasSize(18).allSatisfy(o -> {
 			assertThat(o.getStatus()).isEqualTo(OutfitStatus.PUBLISHED);
 			assertThat(o.getItems()).isNotEmpty();
 			assertThat(o.getGenders()).hasSize(2);
