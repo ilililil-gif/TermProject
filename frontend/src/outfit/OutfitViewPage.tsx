@@ -14,6 +14,8 @@ export default function OutfitViewPage() {
   const requireLogin = useLoginGate()
   const [outfit, setOutfit] = useState<Outfit | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // While a copy is being made the button is locked, so a double click cannot make two copies.
+  const [copying, setCopying] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -91,12 +93,19 @@ export default function OutfitViewPage() {
               {!mine && (
                 <button
                   className="primary"
+                  disabled={copying}
                   onClick={() =>
                     requireLogin() &&
                     void act(async () => {
-                      const copied = await api<Outfit>(`/api/outfits/${outfit.id}/copy`, { method: 'POST' })
-                      if (user) addItemsOfCopy(user.id, copied.items)
-                      navigate(`/editor/${copied.id}`)
+                      setCopying(true)
+                      try {
+                        const copied = await api<Outfit>(`/api/outfits/${outfit.id}/copy`, { method: 'POST' })
+                        if (user) addItemsOfCopy(user.id, copied.items)
+                        navigate(`/editor/${copied.id}`)
+                      } catch (e) {
+                        setCopying(false)
+                        throw e
+                      }
                     })
                   }
                 >

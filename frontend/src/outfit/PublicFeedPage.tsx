@@ -44,6 +44,8 @@ export default function PublicFeedPage() {
   const [page, setPage] = useState(0)
   const [hasMore, setHasMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // While a copy is being made the button is locked, so a double click cannot make two copies.
+  const [copying, setCopying] = useState(false)
   // Admins also see the outfits they hid, below the feed; null while loading and for everyone else.
   const isAdmin = user?.role === 'ADMIN'
   const [hidden, setHidden] = useState<Outfit[] | null>(null)
@@ -118,12 +120,14 @@ export default function PublicFeedPage() {
   async function copy(o: Outfit) {
     if (!requireLogin()) return
     setError(null)
+    setCopying(true)
     try {
       const copied = await api<Outfit>(`/api/outfits/${o.id}/copy`, { method: 'POST' })
       if (user) addItemsOfCopy(user.id, copied.items)
       navigate(`/editor/${copied.id}`)
     } catch (e) {
       setError(messageOf(e))
+      setCopying(false)
     }
   }
 
@@ -219,7 +223,9 @@ export default function PublicFeedPage() {
             )}
             {o.ownerId !== user?.id && (
               <div className="actions">
-                <button onClick={() => void copy(o)}>가져오기</button>
+                <button disabled={copying} onClick={() => void copy(o)}>
+                  가져오기
+                </button>
               </div>
             )}
           </PublicOutfitCard>

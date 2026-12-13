@@ -74,6 +74,17 @@ public class DataSeeder implements CommandLineRunner {
 	static final DemoProduct SHOES2 = new DemoProduct(Category.SHOES, "스틱 러기드 화이트",
 			"/demo/shoes2.webp",
 			"https://www.musinsa.com/products/3453571", 66750);
+	static final DemoProduct BOTTOM3 = new DemoProduct(Category.BOTTOM, "클래식 옥스포드 워크 팬츠 (BLACK)",
+			"/demo/bottom3.webp",
+			"https://www.musinsa.com/products/6461382", 34500);
+
+	// The example accessories (cut-outs too).
+	static final DemoProduct TIE = new DemoProduct(Category.ACCESSORY, "실크 터치 솔리드 스탠다드핏 오토매틱 타이_블랙",
+			"/demo/tie.webp",
+			"https://www.musinsa.com/products/5990488", 10530);
+	static final DemoProduct MUFFLER = new DemoProduct(Category.ACCESSORY, "[캐시미어]골지 짜임 머플러 - 4color",
+			"/demo/muffler.webp",
+			"https://www.musinsa.com/products/7352097", 39900);
 
 	private final SeedProperties properties;
 	private final UserRepository users;
@@ -118,7 +129,7 @@ public class DataSeeder implements CommandLineRunner {
 	private void seedCatalog() {
 		// By title, so a database made before a product was added gets it too.
 		Set<String> have = demoItems.findAll().stream().map(CatalogItem::getTitle).collect(Collectors.toSet());
-		demoItems.saveAll(Stream.of(TOP, TOP2, BOTTOM, BOTTOM2, SHOES, SHOES2)
+		demoItems.saveAll(Stream.of(TOP, TOP2, BOTTOM, BOTTOM2, BOTTOM3, SHOES, SHOES2, TIE, MUFFLER)
 				.filter(p -> !have.contains(p.title())).map(DemoProduct::toCatalogItem).toList());
 	}
 
@@ -139,6 +150,9 @@ public class DataSeeder implements CommandLineRunner {
 		publish(user2, "맨투맨에 트랙 팬츠", List.of(Season.FALL, Season.WINTER), List.of(Style.STREET, Style.SPORTY), TOP, BOTTOM2, SHOES);
 		publish(user1, "니트와 와이드 데님", List.of(Season.FALL, Season.WINTER), List.of(Style.CASUAL, Style.MINIMAL), TOP2, BOTTOM);
 		publish(user2, "가볍게 입는 니트 코디", List.of(Season.SPRING, Season.FALL), List.of(Style.MINIMAL, Style.CASUAL), TOP2, BOTTOM2, SHOES);
+		publish(user1, "블랙 타이 니트 룩", List.of(Season.SPRING, Season.FALL), List.of(Style.FORMAL, Style.DANDY), TOP2, BOTTOM3, SHOES, TIE);
+		publish(user2, "머플러 겨울 코디", List.of(Season.WINTER), List.of(Style.MINIMAL, Style.CASUAL), TOP2, BOTTOM3, SHOES2, MUFFLER);
+		publish(user1, "맨투맨에 머플러", List.of(Season.FALL, Season.WINTER), List.of(Style.CASUAL, Style.STREET), TOP, BOTTOM, SHOES, MUFFLER);
 	}
 
 	private void publish(User owner, String title, List<Season> seasons, List<Style> styles, DemoProduct... products) {
