@@ -29,6 +29,7 @@ public class JwtService {
 				.subject(String.valueOf(user.getId()))
 				.claim("username", user.getUsername())
 				.claim("role", user.getRole().name())
+				.claim("pv", user.getPasswordVersion())
 				.issuedAt(now)
 				.expiresAt(now.plus(properties.expiresMinutes(), ChronoUnit.MINUTES))
 				.build();

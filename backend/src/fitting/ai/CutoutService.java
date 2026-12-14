@@ -3,8 +3,10 @@ package fitting.ai;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import fitting.ai.GeminiImageClient.GeminiProperties;
 import fitting.catalog.ImageProxyService;
@@ -71,15 +73,20 @@ public class CutoutService {
 			var generated = gemini.generate(PROMPT.formatted(kind(category)),
 					List.of(new GeminiImageClient.InputImage("PHOTO", source.bytes(), source.contentType())));
 			Cutout saved = cutouts.save(new Cutout(actor.getId(), BackgroundRemover.cutOut(generated.bytes()), Instant.now(clock)));
-			return "/api/cutouts/" + saved.getId();
+			return "/api/cutouts/" + saved.ref();
 		} catch (RuntimeException e) {
 			quota.release(reservation); // only a picture that was made counts
 			throw e;
 		}
 	}
 
-	public byte[] picture(Long id) {
-		return cutouts.findById(id).orElseThrow(() -> new NotFoundException("이미지를 찾을 수 없습니다.")).getPicture();
+	/** The picture at /api/cutouts/{ref}. A number only finds a picture made before there were codes. */
+	@Transactional(readOnly = true)
+	public byte[] picture(String ref) {
+		Optional<Cutout> found = ref.matches("[0-9]{1,18}")
+				? cutouts.findById(Long.parseLong(ref)).filter(cutout -> cutout.getCode() == null)
+				: cutouts.findByCode(ref);
+		return found.orElseThrow(() -> new NotFoundException("이미지를 찾을 수 없습니다.")).getPicture();
 	}
 
 	private static String kind(Category category) {

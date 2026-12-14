@@ -69,10 +69,10 @@ public class AiPreviewController {
 	}
 
 	/** Public: the picture is part of outfits that anyone may see. */
-	@GetMapping("/cutouts/{id}")
-	public ResponseEntity<byte[]> cutout(@PathVariable Long id) {
+	@GetMapping("/cutouts/{ref}")
+	public ResponseEntity<byte[]> cutout(@PathVariable String ref) {
 		return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG)
-				.cacheControl(CacheControl.maxAge(7, TimeUnit.DAYS).cachePublic()).body(cutouts.picture(id));
+				.cacheControl(CacheControl.maxAge(7, TimeUnit.DAYS).cachePublic()).body(cutouts.picture(ref));
 	}
 
 	@PostMapping("/outfits/{id}/ai-preview")

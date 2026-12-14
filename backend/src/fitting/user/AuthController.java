@@ -34,12 +34,15 @@ public class AuthController {
 	private final AccountService account;
 	private final BodyService body;
 	private final CurrentUser currentUser;
+	private final JwtService jwt;
 
-	public AuthController(AuthService auth, AccountService account, BodyService body, CurrentUser currentUser) {
+	public AuthController(AuthService auth, AccountService account, BodyService body, CurrentUser currentUser,
+			JwtService jwt) {
 		this.auth = auth;
 		this.account = account;
 		this.body = body;
 		this.currentUser = currentUser;
+		this.jwt = jwt;
 	}
 
 	@PostMapping("/signup")
@@ -85,10 +88,11 @@ public class AuthController {
 		body.delete(currentUser.require(), id);
 	}
 
+	/** Every earlier token stops working, so this one comes back with a new token to stay logged in. */
 	@PutMapping("/password")
-	@ResponseStatus(HttpStatus.NO_CONTENT)
-	public void changePassword(@Valid @RequestBody PasswordChangeRequest request) {
-		account.changePassword(currentUser.require(), request);
+	public LoginResponse changePassword(@Valid @RequestBody PasswordChangeRequest request) {
+		User user = account.changePassword(currentUser.require(), request);
+		return new LoginResponse(jwt.issue(user), UserResponse.from(user));
 	}
 
 	@DeleteMapping("/me")

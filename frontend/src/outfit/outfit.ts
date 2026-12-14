@@ -168,7 +168,7 @@ export function musinsaProductLink(imageUrl: string): string | null {
 }
 
 /** A picture the AI cut out on our server; the server accepts it like an https picture. */
-export const isCutoutPath = (value: string) => /^\/api\/cutouts\/\d{1,18}$/.test(value)
+export const isCutoutPath = (value: string) => /^\/api\/cutouts\/(\d{1,18}|[0-9a-f-]{36})$/.test(value)
 
 function isHttps(value: string): boolean {
   try {

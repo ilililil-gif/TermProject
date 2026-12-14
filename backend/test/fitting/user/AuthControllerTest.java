@@ -227,11 +227,25 @@ class AuthControllerTest {
 	}
 
 	@Test
+	void changePassword_endsEarlierLogins_andHandsBackANewToken() throws Exception {
+		signup("user1", "password123").andExpect(status().isCreated());
+		String otherDevice = loginToken("user1", "password123");
+
+		String body = changePassword(loginToken("user1", "password123"), "password123", "new-password-9")
+				.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+		String fresh = body.replaceAll(".*\"token\":\"([^\"]+)\".*", "$1");
+
+		mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + otherDevice))
+				.andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + fresh)).andExpect(status().isOk());
+	}
+
+	@Test
 	void changePassword_replacesTheOldOne() throws Exception {
 		signup("user1", "password123").andExpect(status().isCreated());
 
 		changePassword(loginToken("user1", "password123"), "password123", "new-password-9")
-				.andExpect(status().isNoContent());
+				.andExpect(status().isOk());
 
 		login("user1", "password123").andExpect(status().isUnauthorized());
 		login("user1", "new-password-9").andExpect(status().isOk());

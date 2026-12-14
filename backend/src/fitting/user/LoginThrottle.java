@@ -52,6 +52,15 @@ public class LoginThrottle {
 		}
 	}
 
+	/**
+	 * Checks the lock and counts this try in one step, so that many tries sent at once cannot all pass the check before
+	 * any of them is counted. {@link #succeeded} takes the count back.
+	 */
+	public synchronized void acquire(String username) {
+		check(username);
+		failed(username);
+	}
+
 	public synchronized void failed(String username) {
 		fails.merge(username, new Fails(1, Instant.now(clock)), (old, one) -> new Fails(old.count() + 1, one.lastAt()));
 	}

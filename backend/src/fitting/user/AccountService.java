@@ -40,13 +40,14 @@ public class AccountService {
 	}
 
 	/** Tokens issued before the change stay valid until they expire: the server keeps no token list. */
-	public void changePassword(User actor, PasswordChangeRequest request) {
+	public User changePassword(User actor, PasswordChangeRequest request) {
 		User user = reload(actor);
 		requirePassword(user, request.currentPassword(), "현재 비밀번호가 올바르지 않습니다.");
 		if (AuthService.tooLongForBcrypt(request.newPassword())) {
 			throw new ValidationException("새 비밀번호가 너무 깁니다(영문 기준 72자, 한글은 24자 이내).");
 		}
 		user.changePassword(encoder.encode(request.newPassword()));
+		return user;
 	}
 
 	/** Removes the account and everything that belongs to it, all or nothing. */

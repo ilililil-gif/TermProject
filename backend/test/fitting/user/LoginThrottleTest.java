@@ -34,6 +34,16 @@ class LoginThrottleTest {
 	}
 
 	@Test
+	void acquire_countsEachTryBeforeThePasswordIsChecked() {
+		LoginThrottle throttle = new LoginThrottle(Clock.systemUTC());
+		for (int i = 0; i < LoginThrottle.MAX_FAILS; i++) {
+			throttle.acquire("a");
+		}
+
+		assertThatThrownBy(() -> throttle.acquire("a")).isInstanceOf(QuotaExceededException.class);
+	}
+
+	@Test
 	void locksAfterFiveFailures_opensAfterAMinute_andASuccessStartsOver() {
 		MovingClock clock = new MovingClock();
 		LoginThrottle throttle = new LoginThrottle(clock);

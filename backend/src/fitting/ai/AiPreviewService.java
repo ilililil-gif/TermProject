@@ -227,9 +227,9 @@ public class AiPreviewService {
 				throw new ValidationException("이미지를 찾을 수 없습니다.");
 			}
 		}
-		if (url.matches("/api/cutouts/[0-9]{1,18}")) {
+		if (url.matches(Cutout.PATH_PATTERN)) {
 			return new GeminiImageClient.InputImage(label,
-					cutoutService.picture(Long.parseLong(url.substring("/api/cutouts/".length()))), "image/png");
+					cutoutService.picture(url.substring("/api/cutouts/".length())), "image/png");
 		}
 		ProxiedImage image = imageProxy.fetch(url);
 		return new GeminiImageClient.InputImage(label, image.bytes(), image.contentType());
