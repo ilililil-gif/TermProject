@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiError, setUnauthorizedHandler, setToken } from '../src/api'
+import { api, ApiError, setUnauthorizedHandler } from '../src/api'
 
 function mockFetch(status: number, body: unknown) {
   const fn = vi.fn().mockResolvedValue(
@@ -14,6 +14,7 @@ function mockFetch(status: number, body: unknown) {
 
 describe('api client', () => {
   beforeEach(() => {
+    localStorage.clear()
     setUnauthorizedHandler(() => {})
   })
   afterEach(() => vi.unstubAllGlobals())
@@ -35,8 +36,8 @@ describe('api client', () => {
     expect(handler).toHaveBeenCalledOnce()
   })
 
-  it('api_attachesBearerTokenWhenLoggedIn', async () => {
-    setToken('abc')
+  it('api_attachesBearerTokenWhenStored', async () => {
+    localStorage.setItem('token', 'abc')
     const fn = mockFetch(200, { ok: true })
     await api('/api/x')
     const headers = new Headers((fn.mock.calls[0][1] as RequestInit).headers)

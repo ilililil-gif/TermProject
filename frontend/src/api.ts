@@ -88,12 +88,7 @@ export interface AiPictureData {
   imageBase64: string
 }
 
-// The login token lives only in this module's memory, never in browser storage, so reloading the page logs out.
-let token: string | null = null
-export const getToken = () => token
-export function setToken(value: string | null): void {
-  token = value
-}
+export const TOKEN_KEY = 'token'
 
 export class ApiError extends Error {
   status: number
@@ -118,6 +113,7 @@ type ApiInit = RequestInit & { json?: unknown }
 export async function api<T>(path: string, init: ApiInit = {}): Promise<T> {
   const { json, ...rest } = init
   const headers = new Headers(rest.headers)
+  const token = localStorage.getItem(TOKEN_KEY)
   if (token) headers.set('Authorization', `Bearer ${token}`)
   if (json !== undefined) {
     headers.set('Content-Type', 'application/json')
@@ -155,7 +151,7 @@ export async function api<T>(path: string, init: ApiInit = {}): Promise<T> {
  * already dropped it by then, so the one retry is made as a visitor instead of failing the whole page.
  */
 export async function apiPublic<T>(path: string): Promise<T> {
-  const hadToken = token !== null
+  const hadToken = localStorage.getItem(TOKEN_KEY) !== null
   try {
     return await api<T>(path)
   } catch (e) {

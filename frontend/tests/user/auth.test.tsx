@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getToken, setToken } from '../../src/api'
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
@@ -39,27 +38,23 @@ describe('AuthPages', () => {
     beforeEach(() => localStorage.clear())
     afterEach(() => vi.unstubAllGlobals())
 
-    it('login_success_keepsTokenAndNavigatesToReturnToOrMine', async () => {
+    it('login_success_storesTokenAndNavigatesToReturnToOrMine', async () => {
       respond({ ...lists, 'POST /api/auth/login': { status: 200, body: { token: 'tok', user } } })
       renderAt('/login?returnTo=/outfits')
       await userEvent.type(screen.getByLabelText('아이디'), 'user1')
       await userEvent.type(screen.getByLabelText('비밀번호'), 'password1!')
       await userEvent.click(screen.getByRole('button', { name: '로그인' }))
       expect(await screen.findByTestId('page-public')).toBeInTheDocument()
-      expect(getToken()).toBe('tok')
+      expect(localStorage.getItem('token')).toBe('tok')
     })
 
-    it('login_withoutReturnTo_goesToMine_sendingTheTokenItDoesNotStore', async () => {
-      const fn = respond({ ...lists, 'POST /api/auth/login': { status: 200, body: { token: 'secret-tok', user } } })
+    it('login_withoutReturnTo_goesToMine', async () => {
+      respond({ ...lists, 'POST /api/auth/login': { status: 200, body: { token: 'tok', user } } })
       renderAt('/login')
       await userEvent.type(screen.getByLabelText('아이디'), 'user1')
       await userEvent.type(screen.getByLabelText('비밀번호'), 'password1!')
       await userEvent.click(screen.getByRole('button', { name: '로그인' }))
       expect(await screen.findByTestId('page-mine')).toBeInTheDocument()
-      expect(Object.values({ ...localStorage, ...sessionStorage })).not.toContain('secret-tok')
-      const mine = () => fn.mock.calls.find((c) => String(c[0]).startsWith('/api/outfits/mine'))
-      await waitFor(() => expect(mine()).toBeDefined())
-      expect(new Headers(mine()![1]?.headers).get('Authorization')).toBe('Bearer secret-tok')
     })
 
     it('login_failure_showsServerMessage', async () => {
@@ -71,7 +66,7 @@ describe('AuthPages', () => {
       await userEvent.type(screen.getByLabelText('비밀번호'), 'wrong-pass')
       await userEvent.click(screen.getByRole('button', { name: '로그인' }))
       expect(await screen.findByRole('alert')).toHaveTextContent('아이디 또는 비밀번호가 올바르지 않습니다')
-      expect(getToken()).toBeNull()
+      expect(localStorage.getItem('token')).toBeNull()
     })
 
     it('signup_showsFieldErrorFrom400', async () => {
@@ -101,32 +96,23 @@ describe('AuthPages', () => {
       await userEvent.type(screen.getByLabelText('비밀번호'), 'password1!')
       await userEvent.click(screen.getByRole('button', { name: '가입' }))
       expect(await screen.findByTestId('page-mine')).toBeInTheDocument()
-      expect(getToken()).toBe('tok2')
+      expect(localStorage.getItem('token')).toBe('tok2')
       const sent = fn.mock.calls.find((c) => c[0] === '/api/auth/signup') as unknown as [string, { body: string }]
       expect(JSON.parse(sent[1].body)).toEqual({ username: 'user1', nickname: '멋쟁이', password: 'password1!' })
     })
 
-    it('app_onStart_dropsATokenAnOlderVersionLeftInStorage', async () => {
-      localStorage.setItem('token', 'left-over')
-      const fn = respond({})
-      renderAt('/mine')
-      expect(await screen.findByRole('button', { name: '로그인' })).toBeInTheDocument()
-      expect(localStorage.getItem('token')).toBeNull()
-      expect(fn).not.toHaveBeenCalled()
-    })
-
     it('logout_clearsTokenAndGoesToLogin', async () => {
-      setToken('tok')
+      localStorage.setItem('token', 'tok')
       respond({ ...lists, 'GET /api/auth/me': { status: 200, body: user } })
       renderAt('/mine')
       expect(await screen.findByTestId('page-mine')).toBeInTheDocument()
       await userEvent.click(screen.getByRole('button', { name: '로그아웃' }))
       await waitFor(() => expect(screen.getByRole('button', { name: '로그인' })).toBeInTheDocument())
-      expect(getToken()).toBeNull()
+      expect(localStorage.getItem('token')).toBeNull()
     })
 
-    it('app_onStartWithToken_loadsUserFromMe', async () => {
-      setToken('tok')
+    it('app_onStartWithStoredToken_loadsUserFromMe', async () => {
+      localStorage.setItem('token', 'tok')
       const fn = respond({ ...lists, 'GET /api/auth/me': { status: 200, body: user } })
       renderAt('/mine')
       // the header shows the nickname, not the login id
@@ -136,11 +122,11 @@ describe('AuthPages', () => {
     })
 
     it('app_onStartWithExpiredToken_clearsTokenAndGoesToLogin', async () => {
-      setToken('old')
+      localStorage.setItem('token', 'old')
       respond({ 'GET /api/auth/me': { status: 401, body: { code: 'UNAUTHORIZED', message: 'x' } } })
       renderAt('/mine')
       expect(await screen.findByRole('button', { name: '로그인' })).toBeInTheDocument()
-      expect(getToken()).toBeNull()
+      expect(localStorage.getItem('token')).toBeNull()
     })
   })
 })

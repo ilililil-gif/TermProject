@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getToken } from '../../src/api'
 import { screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { me, mockApi, outfit, renderApp, serverItem } from '../testUtils'
@@ -179,10 +178,10 @@ describe('PublicFeedPage', () => {
           ? { status: 401, body: { code: 'UNAUTHORIZED', message: '로그인이 필요합니다.' } }
           : { status: 200, body: [others] },
     })
-    renderApp('/outfits') // logged in with a token that has expired
+    renderApp('/outfits') // an old token is in storage
     expect(await screen.findByText('남의 코디')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).toBeNull()
-    expect(getToken()).toBeNull()
+    expect(localStorage.getItem('token')).toBeNull()
   })
 
   it('feed_visitorLike_goesToLoginAndSendsNothing', async () => {

@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setToken } from '../../src/api'
 import { render, screen, waitFor } from '@testing-library/react'
 import type { CatalogItem } from '../../src/api'
 import { MemoryRouter, useNavigate } from 'react-router-dom'
@@ -301,7 +300,7 @@ describe('OutfitEditorPage', () => {
       'POST /api/outfits': { status: 201, body: outfit({ id: 7, title: '첫 코디' }) },
       'GET /api/outfits/7': { status: 200, body: outfit({ id: 7, title: '첫 코디' }) },
     })
-    setToken('tok')
+    localStorage.setItem('token', 'tok')
     render(
       <MemoryRouter initialEntries={['/editor']}>
         <BackButton />

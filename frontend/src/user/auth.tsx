@@ -1,18 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode, type FormEvent } from 'react'
-import { api, messageOf, setUnauthorizedHandler, getToken, setToken, type LoginResponse, type User } from '../api'
+import { api, messageOf, setUnauthorizedHandler, TOKEN_KEY, type LoginResponse, type User } from '../api'
 import { Navigate, useLocation, useNavigate, Link, useSearchParams } from 'react-router-dom'
 import PasswordInput from './PasswordInput'
 
 interface AuthState {
   user: User | null
-  /** false while a token that is already in memory is being checked. A page load starts with none, so in the app this
-   * is always true; only tests set a token before the provider mounts. */
+  /** false until the stored token (if any) has been checked against /api/auth/me */
   ready: boolean
   login(username: string, password: string): Promise<void>
   signup(username: string, nickname: string, password: string): Promise<void>
   logout(): Promise<void>
-  /** The old token stops working with the old password, so the new one replaces it. */
-  changePassword(currentPassword: string, newPassword: string): Promise<void>
   /** Changes the name others see; the header follows at once. */
   rename(nickname: string): Promise<void>
 }
@@ -21,10 +18,10 @@ const AuthContext = createContext<AuthState | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  const [ready, setReady] = useState(() => !getToken())
+  const [ready, setReady] = useState(() => !localStorage.getItem(TOKEN_KEY))
 
   const clear = useCallback(() => {
-    setToken(null)
+    localStorage.removeItem(TOKEN_KEY)
     setUser(null)
   }, [])
 
@@ -33,11 +30,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setUnauthorizedHandler(() => {})
   }, [clear])
 
-  // Older versions kept the token in localStorage; remove one that is still there.
-  useEffect(() => localStorage.removeItem('token'), [])
-
   useEffect(() => {
-    if (!getToken()) return
+    if (!localStorage.getItem(TOKEN_KEY)) return
     let cancelled = false
     api<User>('/api/auth/me')
       .then((u) => !cancelled && setUser(u))
@@ -50,8 +44,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const login = useCallback(async (username: string, password: string) => {
+    // A stale token must not be sent with the login request itself.
     const res = await api<LoginResponse>('/api/auth/login', { method: 'POST', json: { username, password } })
-    setToken(res.token)
+    localStorage.setItem(TOKEN_KEY, res.token)
     setUser(res.user)
     setReady(true)
   }, [])
@@ -66,19 +61,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => clear(), [clear])
 
-  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
-    const res = await api<LoginResponse>('/api/auth/password', { method: 'PUT', json: { currentPassword, newPassword } })
-    setToken(res.token)
-  }, [])
-
   const rename = useCallback(async (nickname: string) => {
     setUser(await api<User>('/api/auth/me/nickname', { method: 'PUT', json: { nickname } }))
   }, [])
 
-  const value = useMemo(
-    () => ({ user, ready, login, signup, logout, changePassword, rename }),
-    [user, ready, login, signup, logout, changePassword, rename],
-  )
+  const value = useMemo(() => ({ user, ready, login, signup, logout, rename }), [user, ready, login, signup, logout, rename])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

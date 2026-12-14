@@ -2,7 +2,6 @@ import { render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
 import App from '../src/App'
-import { setToken } from '../src/api'
 
 export type Reply = { status: number; body?: unknown }
 export type Route = Reply | ((url: URL, init: RequestInit) => Reply)
@@ -68,7 +67,7 @@ export function serverItem(category: 'TOP' | 'BOTTOM' | 'SHOES', over: Record<st
 }
 
 export function renderApp(path: string, withToken = true) {
-  if (withToken) setToken('tok')
+  if (withToken) localStorage.setItem('token', 'tok')
   return render(
     <MemoryRouter initialEntries={[path]}>
       <App />

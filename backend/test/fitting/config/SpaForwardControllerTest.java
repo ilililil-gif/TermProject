@@ -26,6 +26,7 @@ class SpaForwardControllerTest {
 		mvc.perform(get("/me")).andExpect(forwardedUrl("/index.html"));
 		mvc.perform(get("/likes")).andExpect(forwardedUrl("/index.html"));
 		mvc.perform(get("/pictures")).andExpect(forwardedUrl("/index.html"));
+		mvc.perform(get("/admin")).andExpect(forwardedUrl("/index.html"));
 	}
 
 	@Test

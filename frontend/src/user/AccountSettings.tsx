@@ -1,13 +1,12 @@
 import { startTransition, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, messageOf } from '../api'
+import { api, messageOf, TOKEN_KEY, type LoginResponse } from '../api'
 import { draftStore } from '../outfit/outfit'
 import { useAuth } from './auth'
 import PasswordInput from './PasswordInput'
 
 /** The buttons only guide the user; the server checks the password and the length rules. */
 function ChangePassword() {
-  const { changePassword } = useAuth()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [again, setAgain] = useState('')
@@ -25,7 +24,9 @@ function ChangePassword() {
     }
     setBusy(true)
     try {
-      await changePassword(current, next)
+      const res = await api<LoginResponse>('/api/auth/password', { method: 'PUT', json: { currentPassword: current, newPassword: next } })
+      // The old token stopped working with the old password; keep this browser logged in with the new one.
+      localStorage.setItem(TOKEN_KEY, res.token)
       setCurrent('')
       setNext('')
       setAgain('')
