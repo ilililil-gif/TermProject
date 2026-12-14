@@ -13,10 +13,7 @@ const status = (over = {}) => ({ status: 200, body: { enabled: true, dailyLimit:
 const show = (ui: ReactElement) => render(ui, { wrapper: MemoryRouter })
 
 describe('AiPreviewPanel', () => {
-  beforeEach(() => {
-    localStorage.clear()
-    forgetPictures()
-  })
+  beforeEach(() => forgetPictures())
   afterEach(() => vi.unstubAllGlobals())
 
   it('disabledWithMessage_whenServerHasNoKey', async () => {
@@ -142,19 +139,6 @@ describe('AiPreviewPanel', () => {
       'GET /api/auth/me/bodies': mom,
       'POST /api/outfits/1/ai-preview': { status: 200, body: { ...picture.body, saved: true } },
     })
-    show(<AiPreviewPanel outfitId={1} />)
-    await waitFor(() => expect(screen.getByRole('button', { name: 'AI 피팅 미리보기' })).toBeEnabled())
-    await userEvent.click(screen.getByRole('button', { name: 'AI 피팅 미리보기' }))
-    expect(screen.getByText(/‘엄마’의 치수/)).toHaveTextContent('Google')
-    await userEvent.click(screen.getByRole('button', { name: '피팅하기' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('착용 사진에 저장했습니다')
-    expect(screen.getByRole('link', { name: '보러 가기' })).toHaveAttribute('href', '/pictures')
-    expect(api.bodyOf('POST /api/outfits/1/ai-preview')).toEqual({ bodyId: 3 })
-  })
-
-  // A plain <a> would reload the whole page, and the login token (kept in memory only) would be gone.
-  it('keptPictureLink_movesInsideTheApp_withoutReloadingThePage', async () => {
-    mockApi({ 'GET /api/ai/status': status(), 'POST /api/outfits/1/ai-preview': { status: 200, body: { ...picture.body, saved: true } } })
     render(
       <MemoryRouter>
         <Routes>
@@ -165,8 +149,12 @@ describe('AiPreviewPanel', () => {
     )
     await waitFor(() => expect(screen.getByRole('button', { name: 'AI 피팅 미리보기' })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: 'AI 피팅 미리보기' }))
+    expect(screen.getByText(/‘엄마’의 치수/)).toHaveTextContent('Google')
     await userEvent.click(screen.getByRole('button', { name: '피팅하기' }))
-    await userEvent.click(await screen.findByRole('link', { name: '보러 가기' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('착용 사진에 저장했습니다')
+    expect(api.bodyOf('POST /api/outfits/1/ai-preview')).toEqual({ bodyId: 3 })
+    // A plain <a> would reload the whole page, and the login token (kept in memory only) would be gone.
+    await userEvent.click(screen.getByRole('link', { name: '보러 가기' }))
     expect(screen.getByText('pictures page')).toBeInTheDocument()
   })
 

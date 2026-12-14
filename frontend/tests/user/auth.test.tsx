@@ -49,13 +49,17 @@ describe('AuthPages', () => {
       expect(getToken()).toBe('tok')
     })
 
-    it('login_withoutReturnTo_goesToMine', async () => {
-      respond({ ...lists, 'POST /api/auth/login': { status: 200, body: { token: 'tok', user } } })
+    it('login_withoutReturnTo_goesToMine_sendingTheTokenItDoesNotStore', async () => {
+      const fn = respond({ ...lists, 'POST /api/auth/login': { status: 200, body: { token: 'secret-tok', user } } })
       renderAt('/login')
       await userEvent.type(screen.getByLabelText('아이디'), 'user1')
       await userEvent.type(screen.getByLabelText('비밀번호'), 'password1!')
       await userEvent.click(screen.getByRole('button', { name: '로그인' }))
       expect(await screen.findByTestId('page-mine')).toBeInTheDocument()
+      expect(Object.values({ ...localStorage, ...sessionStorage })).not.toContain('secret-tok')
+      const mine = () => fn.mock.calls.find((c) => String(c[0]).startsWith('/api/outfits/mine'))
+      await waitFor(() => expect(mine()).toBeDefined())
+      expect(new Headers(mine()![1]?.headers).get('Authorization')).toBe('Bearer secret-tok')
     })
 
     it('login_failure_showsServerMessage', async () => {
@@ -100,19 +104,6 @@ describe('AuthPages', () => {
       expect(getToken()).toBe('tok2')
       const sent = fn.mock.calls.find((c) => c[0] === '/api/auth/signup') as unknown as [string, { body: string }]
       expect(JSON.parse(sent[1].body)).toEqual({ username: 'user1', nickname: '멋쟁이', password: 'password1!' })
-    })
-
-    it('login_keepsTheTokenOutOfBrowserStorage_butSendsIt', async () => {
-      const fn = respond({ ...lists, 'POST /api/auth/login': { status: 200, body: { token: 'secret-tok', user } } })
-      renderAt('/login')
-      await userEvent.type(screen.getByLabelText('아이디'), 'user1')
-      await userEvent.type(screen.getByLabelText('비밀번호'), 'password1!')
-      await userEvent.click(screen.getByRole('button', { name: '로그인' }))
-      expect(await screen.findByTestId('page-mine')).toBeInTheDocument()
-      expect(Object.values({ ...localStorage, ...sessionStorage })).not.toContain('secret-tok')
-      await waitFor(() => expect(fn.mock.calls.some((c) => String(c[0]).startsWith('/api/outfits/mine'))).toBe(true))
-      const mine = fn.mock.calls.find((c) => String(c[0]).startsWith('/api/outfits/mine'))!
-      expect(new Headers(mine[1]?.headers).get('Authorization')).toBe('Bearer secret-tok')
     })
 
     it('app_onStart_dropsATokenAnOlderVersionLeftInStorage', async () => {

@@ -14,7 +14,6 @@ function mockFetch(status: number, body: unknown) {
 
 describe('api client', () => {
   beforeEach(() => {
-    localStorage.clear()
     setUnauthorizedHandler(() => {})
   })
   afterEach(() => vi.unstubAllGlobals())

@@ -68,7 +68,7 @@ export function serverItem(category: 'TOP' | 'BOTTOM' | 'SHOES', over: Record<st
 }
 
 export function renderApp(path: string, withToken = true) {
-  setToken(withToken ? 'tok' : null)
+  if (withToken) setToken('tok')
   return render(
     <MemoryRouter initialEntries={[path]}>
       <App />
