@@ -111,6 +111,20 @@ describe('PublicFeedPage', () => {
     await waitFor(() => expect(api.called('GET /api/outfits/public')).toHaveLength(3))
   })
 
+  it('feed_search_tellsTheServerWhereToLook', async () => {
+    const api = mockApi({
+      'GET /api/auth/me': { status: 200, body: me },
+      'GET /api/outfits/public': { status: 200, body: [] },
+    })
+    renderApp('/outfits')
+    const asked = () => api.called('GET /api/outfits/public').at(-1)!.url.searchParams
+    await userEvent.type(await screen.findByRole('searchbox', { name: '검색어' }), '데님{Enter}')
+    await waitFor(() => expect(asked().get('by')).toBe('title'))
+    await userEvent.click(screen.getByRole('button', { name: '옷 이름' }))
+    await waitFor(() => expect(asked().get('by')).toBe('item'))
+    expect(asked().get('sort')).toBe('latest')
+  })
+
   it('feed_likeAgain_takesItBack', async () => {
     const api = mockApi({
       'GET /api/auth/me': { status: 200, body: me },

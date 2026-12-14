@@ -49,12 +49,12 @@ export default function PublicFeedPage() {
   // Only the newest request may update the list (a slow answer for the old sort must not overwrite the new one).
   const latestRequest = useRef(0)
 
-  const loadPage = useCallback(async (p: number, by: Sort) => {
+  const loadPage = useCallback(async (p: number, order: Sort) => {
     const request = ++latestRequest.current
     try {
       const only = owner ? `&owner=${owner}` : ''
       const search = word ? `&q=${encodeURIComponent(word)}&by=${by}` : ''
-      const rows = await apiPublic<Outfit[]>(`/api/outfits/public?page=${p}&sort=${by}${only}${search}`)
+      const rows = await apiPublic<Outfit[]>(`/api/outfits/public?page=${p}&sort=${order}${only}${search}`)
       if (request !== latestRequest.current) return
       setOutfits((prev) => (p === 0 ? rows : [...(prev ?? []), ...rows]))
       setHasMore(rows.length >= PAGE_SIZE)
