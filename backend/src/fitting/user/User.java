@@ -34,6 +34,10 @@ public class User {
 	@Column(nullable = false, length = 10)
 	private Role role;
 
+	// Goes up with each password change; a token carries the value it was issued with. Nullable only so the column can be
+	// added to an existing table (null means 0).
+	private Integer passwordVersion;
+
 	protected User() {
 	}
 
@@ -71,6 +75,11 @@ public class User {
 
 	public void changePassword(String newHash) {
 		this.passwordHash = newHash;
+		this.passwordVersion = getPasswordVersion() + 1;
+	}
+
+	public int getPasswordVersion() {
+		return passwordVersion == null ? 0 : passwordVersion;
 	}
 
 	public Role getRole() {

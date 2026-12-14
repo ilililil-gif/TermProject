@@ -13,3 +13,5 @@ backend/resources/static/*
 
 # 개발용 파일 DB
 backend/data/
+# 로컬 도구 설정(개발용 비밀번호 포함)
+.claude/

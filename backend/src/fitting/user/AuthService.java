@@ -91,13 +91,10 @@ public class AuthService {
 			throw new UnauthorizedException("아이디 또는 비밀번호가 올바르지 않습니다.");
 		}
 		String username = request.username().toLowerCase(Locale.ROOT);
-		throttle.check(username);
+		throttle.acquire(username);
 		User user = users.findByUsername(username)
 				.filter(found -> encoder.matches(request.password(), found.getPasswordHash()))
-				.orElseThrow(() -> {
-					throttle.failed(username);
-					return new UnauthorizedException("아이디 또는 비밀번호가 올바르지 않습니다.");
-				});
+				.orElseThrow(() -> new UnauthorizedException("아이디 또는 비밀번호가 올바르지 않습니다."));
 		throttle.succeeded(username);
 		return new LoginResponse(jwt.issue(user), UserResponse.from(user));
 	}

@@ -105,7 +105,7 @@ class CutoutTest {
 	void cutout_keepsOnlyTheChosenKind_savesTransparentPicture_andItIsPublic() throws Exception {
 		String path = com.jayway.jsonpath.JsonPath.read(
 				cut(JSON, token).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.imageUrl");
-		assertThat(path).matches("/api/cutouts/[0-9]+");
+		assertThat(path).matches("/api/cutouts/[0-9a-f-]{36}");
 
 		ArgumentCaptor<String> prompt = ArgumentCaptor.forClass(String.class);
 		verify(gemini).generate(prompt.capture(), any());
@@ -136,6 +136,14 @@ class CutoutTest {
 	}
 
 	@Test
+	void cutout_cannotBeFoundByCountingNumbers() throws Exception {
+		Cutout saved = cutouts.save(new Cutout(1L, new byte[] { 1 }, java.time.Instant.now()));
+
+		mvc.perform(get("/api/cutouts/" + saved.getId())).andExpect(status().isNotFound());
+		mvc.perform(get("/api/cutouts/" + saved.getCode())).andExpect(status().isOk());
+	}
+
+	@Test
 	void cutout_refusesAnonymous_nonHttps_andUnknownPictures() throws Exception {
 		cut(JSON, null).andExpect(status().isUnauthorized());
 		cut("{\"imageUrl\":\"http://x.com/a.jpg\",\"category\":\"TOP\"}", token).andExpect(status().isBadRequest());
@@ -150,7 +158,7 @@ class CutoutTest {
 	org.springframework.security.crypto.password.PasswordEncoder encoder;
 
 	private String newCutout(User maker) {
-		return "/api/cutouts/" + cutouts.save(new Cutout(maker.getId(), new byte[] { 1 }, java.time.Instant.now())).getId();
+		return "/api/cutouts/" + cutouts.save(new Cutout(maker.getId(), new byte[] { 1 }, java.time.Instant.now())).ref();
 	}
 
 	private OutfitRequest outfitShowing(String picture) {

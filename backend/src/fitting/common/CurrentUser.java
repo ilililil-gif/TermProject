@@ -40,7 +40,11 @@ public class CurrentUser {
 			return Optional.empty();
 		}
 		try {
-			return users.findById(Long.parseLong(jwt.getToken().getSubject()));
+			// A token from before the last password change no longer logs anyone in.
+			Number version = jwt.getToken().getClaim("pv");
+			int issuedWith = version == null ? 0 : version.intValue();
+			return users.findById(Long.parseLong(jwt.getToken().getSubject()))
+					.filter(user -> user.getPasswordVersion() == issuedWith);
 		} catch (NumberFormatException e) {
 			return Optional.empty();
 		}

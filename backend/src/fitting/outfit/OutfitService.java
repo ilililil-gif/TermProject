@@ -380,7 +380,7 @@ public class OutfitService {
 		// Only the shopping hosts the image proxy allows, our own bundled /demo/ pictures or cut-outs made here are accepted.
 		String image = item.imageUrl();
 		boolean imageOk = image != null && image.length() <= MAX_URL
-				&& (isShoppingImage(image) || image.startsWith("/demo/") || image.matches("/api/cutouts/[0-9]{1,18}"));
+				&& (isShoppingImage(image) || image.startsWith("/demo/") || image.matches(fitting.ai.Cutout.PATH_PATTERN));
 		if (!imageOk) {
 			throw new ValidationException("옷 이미지 주소가 올바르지 않습니다.");
 		}

@@ -49,13 +49,14 @@ describe('account settings', () => {
   }
 
   it('changePassword_sendsBothAndClearsTheFields', async () => {
-    const api = mockApi({ ...mePage, 'PUT /api/auth/password': { status: 204 } })
+    const api = mockApi({ ...mePage, 'PUT /api/auth/password': { status: 200, body: { token: 'new-token', user: me } } })
     renderApp('/me')
     const form = await fillPasswords('old-pass-1', 'new-pass-22', 'new-pass-22')
 
     expect(await form.findByRole('status')).toHaveTextContent('비밀번호를 바꿨습니다')
     expect(api.bodyOf('PUT /api/auth/password')).toEqual({ currentPassword: 'old-pass-1', newPassword: 'new-pass-22' })
     expect(form.getByLabelText('현재 비밀번호')).toHaveValue('')
+    expect(Object.values(localStorage)).toContain('new-token')
   })
 
   it('changePassword_mismatch_sendsNothing', async () => {
