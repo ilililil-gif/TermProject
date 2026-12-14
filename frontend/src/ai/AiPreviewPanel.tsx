@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api, ApiError, messageOf, type AiPreviewResult, type AiStatus } from '../api'
 import type { Figure } from '../user/body'
 
@@ -136,7 +137,7 @@ export default function AiPreviewPanel({ outfitId, savedVersion = 0 }: Props) {
       {error && <p role="alert">{error} 코디 편집은 그대로 사용할 수 있습니다.</p>}
       {saved && (
         <p role="status">
-          착용 사진에 저장했습니다. <a href="/pictures">보러 가기</a>
+          착용 사진에 저장했습니다. <Link to="/pictures">보러 가기</Link>
         </p>
       )}
       {image && <img src={image} alt="AI 체형 피팅 결과" className="ai-result" />}

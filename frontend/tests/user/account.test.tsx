@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getToken } from '../../src/api'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { me, mockApi, renderApp } from '../testUtils'
@@ -56,7 +57,7 @@ describe('account settings', () => {
     expect(await form.findByRole('status')).toHaveTextContent('비밀번호를 바꿨습니다')
     expect(api.bodyOf('PUT /api/auth/password')).toEqual({ currentPassword: 'old-pass-1', newPassword: 'new-pass-22' })
     expect(form.getByLabelText('현재 비밀번호')).toHaveValue('')
-    expect(Object.values(localStorage)).toContain('new-token')
+    expect(getToken()).toBe('new-token')
   })
 
   it('changePassword_mismatch_sendsNothing', async () => {
@@ -77,7 +78,7 @@ describe('account settings', () => {
     const form = await fillPasswords('wrong-pass', 'new-pass-22', 'new-pass-22')
 
     expect(await form.findByRole('alert')).toHaveTextContent('현재 비밀번호가 올바르지 않습니다.')
-    expect(localStorage.getItem('token')).toBe('tok')
+    expect(getToken()).toBe('tok')
   })
 
   async function submitDelete() {
@@ -96,7 +97,7 @@ describe('account settings', () => {
 
     expect(await screen.findByRole('link', { name: '로그인' })).toBeInTheDocument()
     await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/'))
-    expect(localStorage.getItem('token')).toBeNull()
+    expect(getToken()).toBeNull()
     expect(api.bodyOf('DELETE /api/auth/me')).toEqual({ password: 'old-pass-1' })
   })
 
@@ -108,7 +109,7 @@ describe('account settings', () => {
 
     expect(form.getByRole('button', { name: '회원 탈퇴' })).toBeInTheDocument()
     expect(api.called('DELETE /api/auth/me')).toHaveLength(0)
-    expect(localStorage.getItem('token')).toBe('tok')
+    expect(getToken()).toBe('tok')
   })
 
   it('deleteAccount_serverRefuses_showsItsMessage_andStaysLoggedIn', async () => {
@@ -118,6 +119,6 @@ describe('account settings', () => {
     await userEvent.click(form.getByRole('button', { name: '탈퇴하기' }))
 
     expect(await form.findByRole('alert')).toHaveTextContent('비밀번호가 올바르지 않습니다.')
-    expect(localStorage.getItem('token')).toBe('tok')
+    expect(getToken()).toBe('tok')
   })
 })

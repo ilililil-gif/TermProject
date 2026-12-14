@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode, type FormEvent } from 'react'
-import { api, messageOf, setUnauthorizedHandler, TOKEN_KEY, type LoginResponse, type User } from '../api'
+import { api, messageOf, setUnauthorizedHandler, getToken, setToken, type LoginResponse, type User } from '../api'
 import { Navigate, useLocation, useNavigate, Link, useSearchParams } from 'react-router-dom'
 import PasswordInput from './PasswordInput'
 
 interface AuthState {
   user: User | null
-  /** false until the stored token (if any) has been checked against /api/auth/me */
+  /** false until the token already in memory (if any) has been checked against /api/auth/me */
   ready: boolean
   login(username: string, password: string): Promise<void>
   signup(username: string, nickname: string, password: string): Promise<void>
@@ -18,10 +18,10 @@ const AuthContext = createContext<AuthState | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  const [ready, setReady] = useState(() => !localStorage.getItem(TOKEN_KEY))
+  const [ready, setReady] = useState(() => !getToken())
 
   const clear = useCallback(() => {
-    localStorage.removeItem(TOKEN_KEY)
+    setToken(null)
     setUser(null)
   }, [])
 
@@ -30,8 +30,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setUnauthorizedHandler(() => {})
   }, [clear])
 
+  // Older versions kept the token in localStorage; remove one that is still there.
+  useEffect(() => localStorage.removeItem('token'), [])
+
   useEffect(() => {
-    if (!localStorage.getItem(TOKEN_KEY)) return
+    if (!getToken()) return
     let cancelled = false
     api<User>('/api/auth/me')
       .then((u) => !cancelled && setUser(u))
@@ -46,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (username: string, password: string) => {
     // A stale token must not be sent with the login request itself.
     const res = await api<LoginResponse>('/api/auth/login', { method: 'POST', json: { username, password } })
-    localStorage.setItem(TOKEN_KEY, res.token)
+    setToken(res.token)
     setUser(res.user)
     setReady(true)
   }, [])

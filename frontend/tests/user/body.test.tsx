@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getToken } from '../../src/api'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { me, mockApi, renderApp } from '../testUtils'
@@ -146,6 +147,6 @@ describe('BodySection', () => {
     await userEvent.click(form.getByRole('button', { name: '체형 저장' }))
 
     expect(await form.findByRole('alert')).toHaveTextContent('키 값은 100~220cm 사이여야 합니다.')
-    expect(localStorage.getItem('token')).toBe('tok')
+    expect(getToken()).toBe('tok')
   })
 })

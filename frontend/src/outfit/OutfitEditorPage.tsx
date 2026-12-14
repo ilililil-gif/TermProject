@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { api, messageOf, TOKEN_KEY, type CatalogItem, type Gender, type Outfit, type Season, type Style } from '../api'
+import { api, messageOf, getToken, type CatalogItem, type Gender, type Outfit, type Season, type Style } from '../api'
 import { draftStore, toPlaced, toRequestItems, type PlacedItemWithMeta, defaultPlacement } from './outfit'
 import { OutfitInfo } from './outfitViews'
 import TagChoices from './TagChoices'
@@ -112,7 +112,7 @@ export default function OutfitEditorPage() {
     // A new outfit is worth keeping once it has a title or a piece of clothing.
     if (now.outfitId === null && now.title.trim() === '' && now.items.length === 0) return
     // Logged out or the login expired: the draft kept in this tab is restored after logging in again.
-    if (!localStorage.getItem(TOKEN_KEY)) return
+    if (!getToken()) return
 
     const before = baseline.current
     baseline.current = next // leaving can be noticed twice; send once

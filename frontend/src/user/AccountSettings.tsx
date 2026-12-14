@@ -1,6 +1,6 @@
 import { startTransition, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, messageOf, TOKEN_KEY, type LoginResponse } from '../api'
+import { api, messageOf, setToken, type LoginResponse } from '../api'
 import { draftStore } from '../outfit/outfit'
 import { useAuth } from './auth'
 import PasswordInput from './PasswordInput'
@@ -26,7 +26,7 @@ function ChangePassword() {
     try {
       const res = await api<LoginResponse>('/api/auth/password', { method: 'PUT', json: { currentPassword: current, newPassword: next } })
       // The old token stopped working with the old password; keep this browser logged in with the new one.
-      localStorage.setItem(TOKEN_KEY, res.token)
+      setToken(res.token)
       setCurrent('')
       setNext('')
       setAgain('')
