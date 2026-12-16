@@ -159,15 +159,52 @@ java -jar backend/build/libs/backend-0.0.1-SNAPSHOT.jar
 
 ## 배포 (JCloud)
 
-1. 빌드: 저장소 루트에서 `bash scripts/build.sh` — 프론트를 빌드해 백엔드 정적 자원으로 복사하고 `backend/build/libs/backend-0.0.1-SNAPSHOT.jar`를 만듭니다. jar 하나가 화면과 API를 함께 서빙합니다.
-2. 실행: `SPRING_PROFILES_ACTIVE=prod java -jar backend-0.0.1-SNAPSHOT.jar` (PowerShell은 `$env:SPRING_PROFILES_ACTIVE='prod'; java -jar backend-0.0.1-SNAPSHOT.jar`, 위 환경변수 필요)
-3. 확인: 다른 기기에서 `https://<JCloud 주소>/api/health`가 `{"status":"UP"}`인지, `/login`을 직접 열어도 앱이 뜨는지 봅니다. 이어서 아래 명령으로 주요 규칙을 한 번에 점검합니다.
+**접속 주소: http://s.jedutools.io:53072** (서버의 8080 포트에 연결됩니다. HTTPS가 아니므로 시험용 비밀번호만 씁니다.)
 
-```bash
-node scripts/smoke.mjs https://<JCloud 주소> <SEED_USER_PASSWORD> <SEED_ADMIN_PASSWORD>
+구성: Ubuntu 26.04 인스턴스, OpenJDK 21(소스는 Java 17 기준), 단일 jar, `prod` 설정, H2 파일 DB(`/home/ubuntu/data`), systemd 서비스.
+
+1. 빌드(내 컴퓨터): 저장소 루트에서 `bash scripts/build.sh` — 프론트를 빌드해 백엔드 정적 자원으로 복사하고 `backend/build/libs/backend-0.0.1-SNAPSHOT.jar`를 만듭니다. jar 하나가 화면과 API를 함께 서빙합니다.
+2. Java 설치(서버, 처음 한 번): `sudo apt update && sudo apt install -y openjdk-21-jre-headless`
+3. 업로드(내 컴퓨터): `scp -i <키 파일> -P <SSH 포트> backend/build/libs/backend-0.0.1-SNAPSHOT.jar ubuntu@<JCloud 호스트>:~/app.jar`
+4. 환경변수(서버, 처음 한 번): `/home/ubuntu/app.env`를 만들고 `chmod 600`으로 본인만 읽게 합니다. 값은 저장소에 적지 않습니다.
+
+```ini
+SPRING_PROFILES_ACTIVE=prod
+PORT=8080
+JWT_SECRET=<32자 이상 임의 문자열>
+DB_URL=jdbc:h2:file:/home/ubuntu/data/fitting
+DB_USERNAME=sa
+DB_PASSWORD=
+SEED_USER_PASSWORD=<사용자 비밀번호>
+SEED_ADMIN_PASSWORD=<관리자 비밀번호>
+GEMINI_API_KEY=<없으면 비움: AI 기능만 꺼짐>
+GEMINI_TOTAL_DAILY_LIMIT=20
 ```
 
-> JCloud의 실제 배포 절차(업로드 방법, 지원 DB)와 최종 주소는 팀이 수업 안내를 확인한 뒤 이 절에 적습니다. (아직 미확정)
+5. 서비스 등록(서버, 처음 한 번): `/etc/systemd/system/fitting.service`를 만든 뒤 `sudo systemctl daemon-reload && sudo systemctl enable --now fitting`
+
+```ini
+[Unit]
+Description=Codi fitting
+After=network.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu
+EnvironmentFile=/home/ubuntu/app.env
+ExecStart=/usr/bin/java -jar /home/ubuntu/app.jar
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+6. 다시 배포: 1·3번 뒤에 서버에서 `sudo systemctl restart fitting`. 로그는 `sudo journalctl -u fitting -n 30 --no-pager`로 봅니다.
+7. 확인: 다른 기기에서 `http://s.jedutools.io:53072/api/health`가 `{"status":"UP"}`인지, `/login`을 직접 열어도 앱이 뜨는지 봅니다. 이어서 아래 명령으로 주요 규칙을 한 번에 점검합니다(시험용 코디가 서버에 남습니다).
+
+```bash
+node scripts/smoke.mjs http://s.jedutools.io:53072 '<사용자 비밀번호>' '<관리자 비밀번호>'
+```
 
 ## 테스트
 
